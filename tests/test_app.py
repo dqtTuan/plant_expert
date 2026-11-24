@@ -5,7 +5,7 @@ import torch
 from streamlit.testing.v1 import AppTest
 
 from plant_expert import graphrag, vision
-from plant_expert.kg import CLASSES
+from plant_expert.kg import CLASSES, build_graph, load_kg
 from plant_expert.vision import build_model
 
 APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
@@ -20,6 +20,9 @@ def test_app_without_artifacts_shows_error(tmp_path, monkeypatch):
 
 
 def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
+    monkeypatch.setattr(graphrag, "disease_subgraph", lambda disease: graphrag.subgraph(
+        build_graph(load_kg(Path(APP_PATH).parent / "kg/kg.json")), disease,
+    ))
     m = build_model(len(CLASSES), p_drop=0.3, pretrained=False)
     torch.save(m.state_dict(), tmp_path / "model.pt")
     cfg = {
@@ -62,3 +65,13 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
     result = at.session_state.advice
     assert result["fallback"]
     assert result["facts"] and result["passages"]
+
+    def unavailable_graph(_disease):
+        raise ValueError("Không tìm thấy bệnh trong Neo4j")
+
+    monkeypatch.setattr(graphrag, "disease_subgraph", unavailable_graph)
+    at.button[-1].click().run()
+    assert not at.exception
+    assert len(at.error) == 1
+    assert "Neo4j" in at.error[0].value
+    assert at.session_state.advice is None

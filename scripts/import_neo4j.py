@@ -1,7 +1,6 @@
 """Import the agricultural knowledge graph into Neo4j."""
 import argparse
 from collections import defaultdict
-from getpass import getpass
 import os
 from pathlib import Path
 import re
@@ -11,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from plant_expert.kg import build_graph, load_kg
+from neo4j_connection import connect_neo4j
 
 
 def import_graph(tx, graph):
@@ -53,22 +53,20 @@ def import_graph(tx, graph):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--uri", default=os.getenv("NEO4J_URI", "bolt://localhost:7687"))
-    parser.add_argument("--user", default=os.getenv("NEO4J_USER", "neo4j"))
-    parser.add_argument("--database", default=os.getenv("NEO4J_DATABASE", "neo4j"))
+    parser.add_argument("--uri")
+    parser.add_argument("--user")
+    parser.add_argument("--database", default=os.getenv("NEO4J_DATABASE", "801041a7"))
     parser.add_argument("--kg", type=Path, default=ROOT / "kg/kg.json")
     args = parser.parse_args()
 
     try:
-        from neo4j import GraphDatabase
         from neo4j.exceptions import DriverError, Neo4jError
     except ImportError:
         parser.exit(1, "Install the Neo4j driver first: python -m pip install neo4j\n")
 
     try:
         graph = build_graph(load_kg(str(args.kg)))
-        password = os.getenv("NEO4J_PASSWORD") or getpass("Neo4j password: ")
-        with GraphDatabase.driver(args.uri, auth=(args.user, password)) as driver:
+        with connect_neo4j(uri=args.uri, username=args.user) as driver:
             with driver.session(database=args.database) as session:
                 session.run("""
                     CREATE CONSTRAINT plant_kg_uid IF NOT EXISTS

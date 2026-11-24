@@ -8,6 +8,8 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 
+from plant_expert.neo4j import disease_subgraph
+
 MANUAL_DIR = Path(__file__).resolve().parents[1] / "kg/manual"
 
 
@@ -170,7 +172,7 @@ def advise(
     question: str,
     disease_id: str,
     kg: dict,
-    G: nx.MultiDiGraph,
+    G: nx.MultiDiGraph | None,
     index: VectorIndex | None,
     generate=ollama_generate,
     embed=ollama_embed,
@@ -180,7 +182,7 @@ def advise(
         return {"answer": msg, "facts": [], "passages": [], "context": msg, "fallback": False}
     d_obj = next(d for d in kg["diseases"] if d["id"] == disease_id)
     disease_vi = d_obj["name_vi"]
-    sub = subgraph(G, disease_id, hops=2)
+    sub = disease_subgraph(disease_id) if G is None else subgraph(G, disease_id, hops=2)
     fact_lines = facts(sub, disease_id)
     query = f"{disease_vi} {question}"
     if index is None:

@@ -41,14 +41,23 @@ Khởi động ứng dụng và tải ảnh lá hoặc chọn ảnh mẫu:
 
 ## Nhập đồ thị vào Neo4j
 
-Bật Neo4j 5 trở lên và chạy các lệnh sau. Script sẽ hỏi mật khẩu và cập nhật dữ liệu từ `kg/kg.json`.
+Kiểm tra kết nối AuraDB trước khi nhập dữ liệu:
+
+```powershell
+.venv\Scripts\python -m pip install neo4j
+.venv\Scripts\python neo4j_connection.py
+```
+
+File mặc định kết nối `neo4j+s://801041a7.databases.neo4j.io`, user `801041a7`, database `801041a7` và dùng mật khẩu trong biến `NEO4J_PASSWORD` ở đầu file `neo4j_connection.py`. Có thể đặt `NEO4J_URI`, `NEO4J_USERNAME` (hoặc `NEO4J_USER`), `NEO4J_DATABASE` để thay đổi các cấu hình còn lại. Không commit hoặc chia sẻ file chứa mật khẩu thật. Thông báo thành công là `connection_ok = 1`; lệnh kiểm tra không ghi dữ liệu. Trong mã Python, dùng `from neo4j_connection import connect_neo4j` và `with connect_neo4j() as driver:` để mở và đóng kết nối.
+
+Bật Neo4j 5 trở lên và chạy các lệnh sau. Script dùng chung cấu hình kết nối trong `neo4j_connection.py` và cập nhật dữ liệu từ `kg/kg.json`.
 
 ```powershell
 .venv\Scripts\python -m pip install neo4j
 .venv\Scripts\python scripts/import_neo4j.py
 ```
 
-Mặc định script dùng `bolt://localhost:7687`, tài khoản `neo4j` và database `neo4j`. Dùng `--uri`, `--user` và `--database` nếu dùng cấu hình khác. Có thể đặt `NEO4J_PASSWORD` để chạy tự động. Tài khoản cần quyền ghi dữ liệu và tạo ràng buộc duy nhất cho `PlantKG.uid`. Chạy lại cùng dữ liệu sẽ cập nhật theo ID và không tạo bản sao.
+Mặc định script dùng AuraDB đã cấu hình ở trên, tài khoản `801041a7` và database `801041a7`. Dùng `--uri`, `--user` và `--database` nếu dùng cấu hình khác. Biến môi trường `NEO4J_PASSWORD` được ưu tiên hơn mật khẩu trong file; `NEO4J_USERNAME` hoặc `NEO4J_USER` dùng để đổi tài khoản. Tài khoản cần quyền ghi dữ liệu và tạo ràng buộc duy nhất cho `PlantKG.uid`. Chạy lại cùng dữ liệu sẽ cập nhật theo ID và không tạo bản sao.
 
 Để xem đồ thị con của bệnh mốc sương trong Neo4j Browser:
 
@@ -56,4 +65,15 @@ Mặc định script dùng `bolt://localhost:7687`, tài khoản `neo4j` và dat
 MATCH path = (:PlantKG:Disease {uid: 'disease:Late_blight'})-[*1..2]->()
 RETURN path
 LIMIT 30
+```
+
+
+## GraphRAG truy xuất từ AuraDB
+
+Ứng dụng Streamlit đọc đồ thị con hai bước trực tiếp từ Neo4j mỗi lần nhấn **Tra cứu**. Dữ liệu AuraDB cần được nhập bằng `scripts/import_neo4j.py` trước. Nếu dữ liệu đã có thì không cần nhập lại. Thuộc tính hoạt chất, liều lượng, thời gian cách ly, nguồn và cảnh báo được lấy từ database. Nếu kết nối lỗi hoặc chưa có bệnh cần tìm, ứng dụng báo lỗi thay vì tự dùng đồ thị JSON thay thế.
+
+`kg/kg.json` vẫn cung cấp danh sách bệnh và xác suất triệu chứng cho phần hỏi đáp Bayes; cẩm nang và chỉ mục vector vẫn nằm cục bộ. Khi thêm hoặc đổi ID bệnh, cần đồng bộ file này, checkpoint và dữ liệu Neo4j.
+
+```powershell
+.venv\Scripts\python -m streamlit run app.py
 ```

@@ -117,3 +117,11 @@ def test_advise_offline_fallback(kg, tmp_path):
     assert set(res["passages"]) == set(idx.chunks[:2])
     assert "Cảnh báo chống chỉ định" in res["answer"]
     assert "Mancozeb" in res["answer"]
+
+
+def test_advise_queries_neo4j_when_graph_is_none(kg, monkeypatch):
+    retrieve = Mock(return_value=subgraph(build_graph(kg), "Late_blight"))
+    monkeypatch.setattr("plant_expert.graphrag.disease_subgraph", retrieve)
+    result = advise("Cách trị?", "Late_blight", kg, None, None, generate=lambda _: "answer")
+    retrieve.assert_called_once_with("Late_blight")
+    assert any("Mancozeb" in line for line in result["facts"])

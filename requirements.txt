@@ -2,6 +2,7 @@ torch
 torchvision
 numpy
 networkx
+neo4j>=5
 streamlit
 pillow
 scikit-learn

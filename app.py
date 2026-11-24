@@ -6,7 +6,8 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 from plant_expert import bayes, graphrag, vision
-from plant_expert.kg import build_graph, likelihood_matrix, load_kg
+from plant_expert.kg import likelihood_matrix, load_kg
+from neo4j.exceptions import DriverError, Neo4jError
 
 import streamlit as st
 
@@ -22,7 +23,7 @@ def load_resources(artifacts_dir):
     kg = load_kg(ROOT / "kg/kg.json")
     index_path = ROOT / "kg/index.npz"
     index = graphrag.VectorIndex.load(index_path) if index_path.exists() else None
-    return model, cfg, kg, build_graph(kg), index
+    return model, cfg, kg, None, index
 
 
 artifacts_dir = Path(os.environ.get("PLANT_ARTIFACTS", ROOT / "artifacts"))
@@ -99,10 +100,14 @@ with st.form("advice_form"):
     query = st.text_input("Câu hỏi về chăm sóc hoặc xử lý bệnh", placeholder="Có thể xử lý bệnh này thế nào?")
     submitted = st.form_submit_button("Tra cứu")
 if submitted:
+    st.session_state.advice = None
     with st.spinner("Đang tra cứu đồ thị và cẩm nang..."):
-        st.session_state.advice = graphrag.advise(
-            query.strip() or "Có thể xử lý bệnh này thế nào?", disease_id, kg, graph, index
-        )
+        try:
+            st.session_state.advice = graphrag.advise(
+                query.strip() or "Có thể xử lý bệnh này thế nào?", disease_id, kg, graph, index
+            )
+        except (DriverError, Neo4jError, ValueError) as exc:
+            st.error(f"Không đọc được đồ thị từ Neo4j. Kiểm tra kết nối và dữ liệu đã nhập. Chi tiết: {exc}")
 
 if advice := st.session_state.advice:
     if advice["fallback"]:
