@@ -3,7 +3,7 @@ import pytest
 
 from plant_expert.bayes import (
     answer, candidate_prior, entropy, final, info_gain, is_done, next_question,
-    run_dialogue, start, update,
+    start, update,
 )
 
 
@@ -65,8 +65,6 @@ def test_stops_at_085():
 
 
 def test_all_unknown_terminates_unconfirmed():
-    pred, n = run_dialogue(np.array([.5, .5, 0.]), 1.0, 0.5, L, lambda s: "unknown")
-    assert n <= 3
     st = start(np.array([.5, .5, 0.]), H=1.0, tau=0.5)
     for _ in range(3):
         s = next_question(st, L)
@@ -75,18 +73,6 @@ def test_all_unknown_terminates_unconfirmed():
         st = answer(st, s, "unknown", L)
     assert next_question(st, L) is None
     assert final(st)[2] is False
-
-
-def test_random_strategy_uses_rng_and_never_repeats():
-    L5 = np.random.default_rng(1).uniform(.1, .9, size=(6, 3))
-    st = start(np.array([.4, .35, .25]), H=1.0, tau=0.5)
-    rng = np.random.default_rng(0)
-    seen = []
-    while (s := next_question(st, L5, strategy="random", rng=rng)) is not None:
-        assert s not in seen
-        seen.append(s)
-        st = answer(st, s, "unknown", L5)
-    assert len(seen) == 3
 
 
 def test_gated_requires_at_least_one_question_when_renorm_exceeds_conf():

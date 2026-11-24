@@ -6,7 +6,8 @@ import numpy as np
 import torch
 from PIL import Image
 from torch import nn
-from torchvision import models, transforms
+from torchvision import models
+from torchvision.transforms.functional import normalize, to_tensor
 
 EPS = 1e-12
 
@@ -14,8 +15,10 @@ EPS = 1e-12
 def build_model(num_classes: int, p_drop: float = 0.3, pretrained: bool = False) -> nn.Module:
     weights = models.ConvNeXt_Tiny_Weights.DEFAULT if pretrained else None
     m = models.convnext_tiny(weights=weights)
-    in_features = m.classifier[2].in_features
-    m.classifier[2] = nn.Sequential(nn.Dropout(p_drop), nn.Linear(in_features, num_classes))
+    head = m.classifier[2]
+    if not isinstance(head, nn.Linear):
+        raise TypeError("Expected a linear ConvNeXt classifier head")
+    m.classifier[2] = nn.Sequential(nn.Dropout(p_drop), nn.Linear(head.in_features, num_classes))
     return m
 
 
@@ -47,12 +50,9 @@ def mutual_info(probs: np.ndarray) -> np.ndarray:
 
 def preprocess(img: Image.Image, cfg: dict) -> torch.Tensor:
     s = cfg["img_size"]
-    tf = transforms.Compose([
-        transforms.Resize((s, s)),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=cfg["mean"], std=cfg["std"]),
-    ])
-    return tf(img.convert("RGB")).unsqueeze(0)
+    resized = img.convert("RGB").resize((s, s), Image.Resampling.BILINEAR)
+    tensor = normalize(to_tensor(resized), mean=cfg["mean"], std=cfg["std"])
+    return tensor.unsqueeze(0)
 
 
 def load(artifacts_dir: str = "artifacts", device: str | None = None) -> tuple[nn.Module, dict]:
@@ -69,7 +69,7 @@ def load(artifacts_dir: str = "artifacts", device: str | None = None) -> tuple[n
 def diagnose(model: nn.Module, cfg: dict, img: Image.Image) -> dict:
     dev = cfg.get("device", next(model.parameters()).device)
     x = preprocess(img, cfg).to(dev)
-    probs = mc_predict(model, x, T=cfg.get("T", 20))[:, 0, :]  # [T, C]
+    probs = mc_predict(model, x, T=20)[:, 0, :]  # [T, C]
     p_mean = probs.mean(axis=0)
     return {
         "p_mean": p_mean,

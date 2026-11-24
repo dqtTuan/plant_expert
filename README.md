@@ -1,70 +1,59 @@
-# Hệ thống Chẩn đoán Đa phương thức (MC Dropout + Active Bayes + GraphRAG)
+# Chẩn đoán bệnh cà chua từ ảnh
 
-Đồ án môn **Học máy Nâng cao**: kết hợp ước lượng độ bất định nhận thức bằng **Monte Carlo Dropout**, hỏi đáp triệu chứng phụ theo **Information Gain & cập nhật hậu nghiệm Bayes**, và tư vấn phác đồ điều trị qua **Đồ thị Tri thức Nông nghiệp (Agricultural GraphRAG)**.
+1. **CNN + MC Dropout (T=20).** ConvNeXt-Tiny chạy 20 lượt suy luận có Dropout. Ứng dụng lấy trung bình xác suất lớp, tính entropy dự đoán và mutual information (MI).
+2. **Active Bayesian Questioning.** Khi entropy vượt ngưỡng trong checkpoint, hệ thống hỏi tối đa ba câu triệu chứng. Mỗi lượt chọn câu có Information Gain cao nhất và cập nhật hậu nghiệm Bayes theo câu trả lời.
+3. **Agricultural GraphRAG.** Với bệnh ứng viên, ứng dụng lấy đồ thị con hai bước và tìm đoạn cẩm nang liên quan bằng vector. Ollama tổng hợp câu trả lời từ hai nguồn. Khi Ollama không khả dụng, ứng dụng vẫn truy xuất bằng vector 3-gram và hiển thị căn cứ trực tiếp.
 
-## 1. Cài đặt môi trường trên máy cục bộ
+## Chạy ứng dụng
+
+Từ thư mục gốc, cài môi trường:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Cài đặt **Ollama** (`https://ollama.com`) để chạy mô hình ngôn ngữ lớn và mô hình embedding hoàn toàn offline:
-
-```powershell
-ollama pull qwen2.5:7b-instruct
-ollama pull bge-m3
-.venv\Scripts\python scripts/build_index.py
-```
-
-*(Nếu chưa bật Ollama, `scripts/build_index.py` sẽ tự tạo chỉ mục dự phòng để kiểm thử nhanh).*
-
-## 1b. Khởi tạo nhanh toàn bộ dữ liệu mẫu & thực nghiệm (Chạy ngay không cần chờ Colab/Ollama)
+Chạy [notebook huấn luyện](notebooks/train_uncertainty.ipynb) trên Colab, Kaggle hoặc máy cục bộ. Giải nén `artifacts.zip` để có `artifacts/model.pt` và `artifacts/config.json`. Nếu chỉ cần thử luồng với ảnh mẫu, tạo checkpoint chưa huấn luyện bằng lệnh dưới đây. Script bảo vệ checkpoint có sẵn khỏi bị ghi đè.
 
 ```powershell
 .venv\Scripts\python scripts/bootstrap_demo.py
 ```
 
-Lệnh này tạo sẵn `artifacts/` khởi tạo, ảnh lá mẫu trong `samples/`, chỉ mục `kg/index.npz`, và chạy đầy đủ Thí nghiệm 2–3 ở chế độ ngoại tuyến trong `experiments/out/`. Khi huấn luyện thật xong trên Colab, bạn chỉ cần ghi đè `artifacts/` và chạy lại với Ollama bật.
-
-## 2. Huấn luyện mô hình & chạy Thí nghiệm 1 (Google Colab hoặc máy cục bộ)
-
-1. Mở `notebooks/train_uncertainty.ipynb` trên Google Colab (chọn GPU T4) hoặc chạy trực tiếp trên máy.
-2. Notebook tự động tải PlantVillage (10 lớp cà chua) + PlantDoc, huấn luyện `ConvNeXt-Tiny` có lớp Dropout, chạy Thí nghiệm 1 (`Softmax`, `Temperature Scaling`, `MC Dropout` với `T=20`) và nén toàn bộ kết quả thành `artifacts.zip`.
-3. Giải nén `artifacts.zip` vào thư mục `artifacts/` ở gốc dự án (gồm `model.pt`, `config.json`, `test_mc_probs.csv`, `exp1_metrics.csv`, và 3 biểu đồ `.png`).
-
-Trên Kaggle, import notebook, bật **GPU** và **Internet**, rồi chạy. Nếu chưa gắn dataset, notebook dùng KaggleHub để gắn [PlantVillage của emmarex](https://www.kaggle.com/datasets/emmarex/plantdisease) và [PlantDoc của abdulhasibuddin](https://www.kaggle.com/datasets/abdulhasibuddin/plant-doc-dataset). Bạn cũng có thể dùng **Add Input** để gắn trước hai bộ này hoặc dùng [PlantVillage của abdallahalidev](https://www.kaggle.com/datasets/abdallahalidev/plantvillage-dataset). Lượt huấn luyện đầy đủ cần Internet để tải trọng số ConvNeXt-Tiny.
-
-## 3. Chạy Thí nghiệm 2 (Active Bayesian Questioning)
+Để dùng embeddings BGE-M3 và phần tổng hợp của Ollama, chạy Ollama rồi tạo chỉ mục:
 
 ```powershell
-# Tạo câu trả lời giả lập từ bảng P(s|c) có nhiễu (dùng khi chưa có câu trả lời khảo sát thật)
-.venv\Scripts\python experiments/simulate_answers.py --probs artifacts/test_mc_probs.csv --out experiments/answers_sim.csv
-
-# Đánh giá Vision-only vs Random vs Active IG (kèm biểu đồ độ nhạy theo mức nhiễu)
-.venv\Scripts\python experiments/exp2_active.py --answers experiments/answers_sim.csv --sweep
+ollama pull bge-m3
+ollama pull qwen2.5:7b-instruct
+.venv\Scripts\python scripts/build_index.py
 ```
 
-Khi có file khảo sát thật cùng định dạng CSV (`image_id,symptom_id,answer`), chỉ cần truyền `--answers path/to/real.csv`.
-
-## 4. Chạy Thí nghiệm 3 (Agricultural GraphRAG vs Naive RAG vs LLM thuần)
-
-Đảm bảo `ollama serve` đang chạy, sau đó:
-
-```powershell
-.venv\Scripts\python experiments/exp3_rag.py
-```
-
-Kết quả được lưu tại `experiments/out/exp3_summary.csv` và `experiments/out/exp3_answers.jsonl`.
-
-## 5. Chạy giao diện Web Demo 2 khung (Streamlit)
+Khởi động ứng dụng và tải ảnh lá hoặc chọn ảnh mẫu:
 
 ```powershell
 .venv\Scripts\python -m streamlit run app.py
 ```
 
-## 6. Chạy bộ kiểm thử tự động (Pytest)
+## Kiểm thử
 
 ```powershell
-.venv\Scripts\python -m pytest -v
+.venv\Scripts\python -m pytest -q
+```
+
+## Nhập đồ thị vào Neo4j
+
+Bật Neo4j 5 trở lên và chạy các lệnh sau. Script sẽ hỏi mật khẩu và cập nhật dữ liệu từ `kg/kg.json`.
+
+```powershell
+.venv\Scripts\python -m pip install neo4j
+.venv\Scripts\python scripts/import_neo4j.py
+```
+
+Mặc định script dùng `bolt://localhost:7687`, tài khoản `neo4j` và database `neo4j`. Dùng `--uri`, `--user` và `--database` nếu dùng cấu hình khác. Có thể đặt `NEO4J_PASSWORD` để chạy tự động. Tài khoản cần quyền ghi dữ liệu và tạo ràng buộc duy nhất cho `PlantKG.uid`. Chạy lại cùng dữ liệu sẽ cập nhật theo ID và không tạo bản sao.
+
+Để xem đồ thị con của bệnh mốc sương trong Neo4j Browser:
+
+```cypher
+MATCH path = (:PlantKG:Disease {uid: 'disease:Late_blight'})-[*1..2]->()
+RETURN path
+LIMIT 30
 ```

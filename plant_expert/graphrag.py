@@ -8,6 +8,8 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 
+MANUAL_DIR = Path(__file__).resolve().parents[1] / "kg/manual"
+
 
 class OllamaError(RuntimeError):
     pass
@@ -100,7 +102,7 @@ class VectorIndex:
         self.vecs = vecs
 
     @classmethod
-    def build(cls, manual_dir: str = "kg/manual", embed=ollama_embed) -> "VectorIndex":
+    def build(cls, manual_dir: str | Path = "kg/manual", embed=ollama_embed) -> "VectorIndex":
         chunks, classes = [], []
         for p in sorted(Path(manual_dir).glob("*.md")):
             cid = p.stem
@@ -121,8 +123,9 @@ class VectorIndex:
         d = np.load(path, allow_pickle=True)
         return cls(d["chunks"].tolist(), d["classes"].tolist(), d["vecs"])
 
-    def search(self, query: str, k: int = 4, embed=ollama_embed) -> list[str]:
-        if len(self.chunks) == 0:
+    def search(self, query: str, k: int = 4, embed=ollama_embed, disease_id: str | None = None) -> list[str]:
+        candidates = [i for i, cid in enumerate(self.classes) if disease_id is None or cid == disease_id]
+        if not candidates:
             return []
         qv = embed([query])[0]
         if qv.shape[0] != self.vecs.shape[1]:
@@ -130,30 +133,16 @@ class VectorIndex:
                 f"Kích thước vector truy vấn ({qv.shape[0]}) khác chỉ mục ({self.vecs.shape[1]}). "
                 "Hãy chạy lại `python scripts/build_index.py` sau khi bật Ollama."
             )
-        scores = self.vecs @ qv
+        scores = self.vecs[candidates] @ qv
         top = np.argsort(-scores)[:k]
-        return [self.chunks[int(i)] for i in top]
+        return [self.chunks[candidates[i]] for i in top]
 
 
-def build_prompt(question: str, disease_vi: str, mode: str, fact_lines: list[str], passages: list[str]) -> str:
-    if mode == "llm":
-        return (
-            f"Bạn là chuyên gia bảo vệ thực vật. Cây cà chua được chẩn đoán mắc: {disease_vi}.\n"
-            f"Câu hỏi của nông dân: {question}\n"
-            "Hãy trả lời ngắn gọn bằng tiếng Việt về hoạt chất, liều lượng, thời gian cách ly và lưu ý an toàn."
-        )
-    if mode == "naive":
-        ctx = "\n\n".join(passages)
-        return (
-            f"Bạn là chuyên gia bảo vệ thực vật. Cây cà chua mắc: {disease_vi}.\n"
-            f"Tài liệu tham khảo:\n{ctx}\n\n"
-            f"Câu hỏi: {question}\n"
-            "Hãy trả lời bằng tiếng Việt dựa trên tài liệu tham khảo."
-        )
+def build_prompt(question: str, disease_vi: str, fact_lines: list[str], passages: list[str]) -> str:
     ctx_facts = "\n".join(f"- {f}" for f in fact_lines)
     ctx_pass = "\n\n".join(passages)
     return (
-        f"Bạn là chuyên gia bảo vệ thực vật. Cây cà chua đã được xác nhận mắc: {disease_vi}.\n\n"
+        f"Bạn là chuyên gia bảo vệ thực vật. Bệnh cần tra cứu trên cây cà chua: {disease_vi}.\n\n"
         f"=== TRI THỨC ĐỒ THỊ (BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI) ===\n{ctx_facts}\n\n"
         f"=== CẨM NANG KHUYẾN NÔNG ===\n{ctx_pass}\n\n"
         f"Câu hỏi của nông dân: {question}\n\n"
@@ -164,13 +153,7 @@ def build_prompt(question: str, disease_vi: str, mode: str, fact_lines: list[str
     )
 
 
-def offline_fallback_generate(disease_vi: str, mode: str, fact_lines: list[str], passages: list[str]) -> str:
-    """Synthesize deterministic Vietnamese advice without calling Ollama."""
-    if mode == "llm":
-        return f"Chẩn đoán: {disease_vi}. Cần tham khảo ý kiến kỹ sư bảo vệ thực vật và đọc kỹ nhãn thuốc trước khi phun."
-    if mode == "naive":
-        body = "\n".join(f"- {p}" for p in passages[:2]) or "Chưa tìm thấy đoạn tài liệu phù hợp."
-        return f"### Tham khảo cho {disease_vi} (Chế độ Naive RAG ngoại tuyến)\n{body}"
+def offline_fallback_generate(disease_vi: str, fact_lines: list[str], passages: list[str]) -> str:
     treats = [f for f in fact_lines if not f.startswith("CẢNH BÁO:")]
     warns = [f for f in fact_lines if f.startswith("CẢNH BÁO:")]
     parts = [f"### Phác đồ điều trị (Trích xuất trực tiếp từ Đồ thị Tri thức) — {disease_vi}"]
@@ -189,10 +172,8 @@ def advise(
     kg: dict,
     G: nx.MultiDiGraph,
     index: VectorIndex | None,
-    mode: str = "graph",
     generate=ollama_generate,
     embed=ollama_embed,
-    allow_fallback: bool = False,
 ) -> dict:
     if disease_id == "healthy":
         msg = "Cây cà chua hiện tại khỏe mạnh, không phát hiện dấu hiệu bệnh lý. Không cần phun thuốc bảo vệ thực vật; chỉ cần duy trì tưới nước, bón phân cân đối và thăm đồng định kỳ."
@@ -200,27 +181,22 @@ def advise(
     d_obj = next(d for d in kg["diseases"] if d["id"] == disease_id)
     disease_vi = d_obj["name_vi"]
     sub = subgraph(G, disease_id, hops=2)
-    fact_lines = facts(sub, disease_id) if mode == "graph" else []
-    passages: list[str] = []
-    if index is not None and mode in ("naive", "graph"):
-        q_str = f"{disease_vi} {question}"
-        try:
-            passages = index.search(q_str, k=4, embed=embed)
-        except OllamaError:
-            if not allow_fallback:
-                raise
-            if index.vecs.shape[1] == 256:
-                passages = index.search(q_str, k=4, embed=char_ngram_embed)
-            elif Path("kg/manual").exists():
-                passages = VectorIndex.build("kg/manual", embed=char_ngram_embed).search(q_str, k=4, embed=char_ngram_embed)
-    context = "\n".join(fact_lines + passages)
-    prompt = build_prompt(question, disease_vi, mode, fact_lines, passages)
-    used_fallback = False
+    fact_lines = facts(sub, disease_id)
+    query = f"{disease_vi} {question}"
+    if index is None:
+        index = VectorIndex.build(MANUAL_DIR, embed=char_ngram_embed)
+    query_embed = char_ngram_embed if index.vecs.shape[1] == 256 else embed
     try:
-        ans = generate(prompt)
+        passages = index.search(query, embed=query_embed, disease_id=disease_id)
     except OllamaError:
-        if not allow_fallback:
-            raise
-        ans = offline_fallback_generate(disease_vi, mode, fact_lines, passages)
+        offline_index = VectorIndex.build(MANUAL_DIR, embed=char_ngram_embed)
+        passages = offline_index.search(query, embed=char_ngram_embed, disease_id=disease_id)
+
+    context = "\n".join(fact_lines + passages)
+    try:
+        ans = generate(build_prompt(question, disease_vi, fact_lines, passages))
+        used_fallback = False
+    except OllamaError:
+        ans = offline_fallback_generate(disease_vi, fact_lines, passages)
         used_fallback = True
     return {"answer": ans, "facts": fact_lines, "passages": passages, "context": context, "fallback": used_fallback}

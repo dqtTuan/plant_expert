@@ -66,5 +66,5 @@ def test_load_roundtrip(tmp_path):
     m2, cfg2 = load(str(tmp_path), device="cpu")
     out = diagnose(m2, cfg2, Image.new("RGB", (50, 50)))
     assert out["p_mean"].shape == (10,)
-    assert out["probs"].shape == (5, 10)
+    assert out["probs"].shape == (20, 10)
     assert out["H"] >= 0 and out["MI"] >= -1e-9

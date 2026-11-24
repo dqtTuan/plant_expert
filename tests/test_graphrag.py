@@ -63,20 +63,15 @@ def test_facts_has_warning_and_label_fallback(kg):
     assert "Mancozeb" in joined
 
 
-def test_prompt_modes():
-    p_llm = build_prompt("Phun thuốc gì?", "Bệnh mốc sương", "llm", ["FACT_X"], ["PASS_Y"])
-    assert "FACT_X" not in p_llm and "PASS_Y" not in p_llm
-    p_naive = build_prompt("Phun thuốc gì?", "Bệnh mốc sương", "naive", ["FACT_X"], ["PASS_Y"])
-    assert "PASS_Y" in p_naive and "FACT_X" not in p_naive
-    p_graph = build_prompt("Phun thuốc gì?", "Bệnh mốc sương", "graph", ["FACT_X"], ["PASS_Y"])
-    assert "FACT_X" in p_graph and "PASS_Y" in p_graph
-    assert "Cảnh báo chống chỉ định" in p_graph
+def test_prompt_includes_both_retrieval_sources():
+    prompt = build_prompt("Treatment?", "Late blight", ["FACT_X"], ["PASS_Y"])
+    assert "FACT_X" in prompt and "PASS_Y" in prompt
 
 
 def test_healthy_skips_llm(kg, tmp_path):
     G = build_graph(kg)
     (tmp_path / "Late_blight.md").write_text("Đoạn 1\n\nĐoạn 2\n\nĐoạn 3", encoding="utf-8")
-    idx = VectorIndex.build(str(tmp_path), embed=fake_embed)
+    idx = VectorIndex.build(tmp_path, embed=fake_embed)
     gen = Mock()
     res = advise("Cây có bệnh gì không?", "healthy", kg, G, idx, generate=gen, embed=fake_embed)
     gen.assert_not_called()
@@ -109,12 +104,16 @@ def test_advise_offline_fallback(kg, tmp_path):
     mdir.mkdir()
     (mdir / "Late_blight.md").write_text("Mốc sương do Phytophthora.\n\nDùng Mancozeb.", encoding="utf-8")
     idx = VectorIndex.build(str(mdir), embed=fake_embed)
+    idx.chunks.append("OTHER_DISEASE")
+    idx.classes.append("Early_blight")
+    idx.vecs = np.vstack([idx.vecs, idx.vecs[0]])
     G = build_graph(kg)
 
     def boom(_prompt: str) -> str:
         raise OllamaError("offline")
 
-    res = advise("Cách trị?", "Late_blight", kg, G, idx, mode="graph", generate=boom, embed=fake_embed, allow_fallback=True)
+    res = advise("Cách trị?", "Late_blight", kg, G, idx, generate=boom, embed=fake_embed)
     assert res["fallback"] is True
+    assert set(res["passages"]) == set(idx.chunks[:2])
     assert "Cảnh báo chống chỉ định" in res["answer"]
     assert "Mancozeb" in res["answer"]

@@ -12,11 +12,6 @@ NB_PATH = Path("notebooks/train_uncertainty.ipynb")
 EXPECTED_ARTIFACTS = [
     "model.pt",
     "config.json",
-    "test_mc_probs.csv",
-    "exp1_metrics.csv",
-    "exp1_reliability.png",
-    "exp1_risk_coverage.png",
-    "exp1_entropy_hist.png",
 ]
 
 
@@ -24,7 +19,7 @@ def test_notebook_cells_parse():
     assert NB_PATH.exists(), "notebook missing"
     nb = json.loads(NB_PATH.read_text(encoding="utf-8"))
     code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
-    assert len(code_cells) >= 6
+    assert len(code_cells) >= 5
     for i, c in enumerate(code_cells):
         src = "".join(c["source"]) if isinstance(c["source"], list) else c["source"]
         clean = "\n".join(
