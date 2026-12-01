@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from neo4j_connection import connect_neo4j, main
+from plant_expert.data.neo4j_connection import connect_neo4j, main
 
 
 def setup_driver(monkeypatch):
@@ -12,7 +12,7 @@ def setup_driver(monkeypatch):
     monkeypatch.setattr("neo4j.GraphDatabase.driver", factory)
     monkeypatch.setenv("NEO4J_URI", "neo4j+s://801041a7.databases.neo4j.io")
     monkeypatch.setenv("NEO4J_USERNAME", "801041a7")
-    monkeypatch.setattr("neo4j_connection.NEO4J_PASSWORD", "test-password")
+    monkeypatch.setattr("plant_expert.data.neo4j_connection.NEO4J_PASSWORD", "test-password")
     return driver, factory
 
 

@@ -3,7 +3,7 @@ import os
 
 import networkx as nx
 
-from neo4j_connection import connect_neo4j
+from plant_expert.data.neo4j_connection import connect_neo4j
 
 
 def disease_subgraph(disease_id: str) -> nx.MultiDiGraph:

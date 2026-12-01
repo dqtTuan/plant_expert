@@ -1,12 +1,15 @@
 from pathlib import Path
 import json
+from shutil import copyfile
 import numpy as np
 import torch
+from PIL import Image
 from streamlit.testing.v1 import AppTest
 
-from plant_expert import graphrag, vision
-from plant_expert.kg import CLASSES, build_graph, load_kg
-from plant_expert.vision import build_model
+from plant_expert.advice import graphrag
+from plant_expert.diagnosis import vision
+from plant_expert.data.kg import CLASSES, build_graph, load_kg
+from plant_expert.diagnosis.vision import build_model
 
 APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
 
@@ -22,6 +25,12 @@ def test_app_without_artifacts_shows_error(tmp_path, monkeypatch):
 
 
 def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
+    app_path = tmp_path / "app.py"
+    copyfile(APP_PATH, app_path)
+    (tmp_path / "kg").mkdir()
+    copyfile(Path(APP_PATH).parent / "kg/kg.json", tmp_path / "kg/kg.json")
+    (tmp_path / "samples").mkdir()
+    Image.new("RGB", (16, 16), "green").save(tmp_path / "samples/leaf.png")
     monkeypatch.setattr(graphrag, "disease_subgraph", lambda disease: graphrag.subgraph(
         build_graph(load_kg(Path(APP_PATH).parent / "kg/kg.json")), disease,
     ))
@@ -39,7 +48,7 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
     (tmp_path / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
     monkeypatch.setenv("PLANT_ARTIFACTS", str(tmp_path))
     monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
-    at = AppTest.from_file(APP_PATH)
+    at = AppTest.from_file(str(app_path))
     at.run(timeout=20)
     assert not at.exception
     assert len(at.error) == 0
@@ -56,7 +65,7 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
         q, disease, kg, graph, None,
     ))
 
-    at.selectbox[0].select_index(1).run()
+    at.selectbox[0].select_index(0).run()
     assert any("Information Gain" in caption.value for caption in at.caption)
     for _ in range(3):
         at.button[-1].click().run()
@@ -88,12 +97,12 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
         assert not at.chat_message[-1].expander
         assert at.chat_message[-1].markdown[0].value == answer
 
-    reopened = AppTest.from_file(APP_PATH)
+    reopened = AppTest.from_file(str(app_path))
     reopened.query_params["chat"] = at.query_params["chat"]
     reopened.run()
     assert not reopened.exception
     assert len(reopened.chat_message) == 8
     assert reopened.chat_message[-1].markdown[0].value == "2 + 2 bằng 4."
 
-    separate = AppTest.from_file(APP_PATH).run()
+    separate = AppTest.from_file(str(app_path)).run()
     assert not separate.chat_message

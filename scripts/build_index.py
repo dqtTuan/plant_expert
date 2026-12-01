@@ -1,9 +1,6 @@
 """Build and save the vector index from kg/manual/*.md (uses Ollama bge-m3 if running, else char-gram fallback)."""
-from pathlib import Path
-import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from plant_expert.graphrag import OllamaError, VectorIndex, char_ngram_embed, ollama_embed
+from plant_expert.advice.model_api import OllamaError, ollama_embed
+from plant_expert.advice.retrieval import VectorIndex, char_ngram_embed
 
 
 if __name__ == "__main__":

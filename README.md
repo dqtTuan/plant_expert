@@ -13,7 +13,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Chạy [notebook huấn luyện](notebooks/train_uncertainty.ipynb) trên Colab, Kaggle hoặc máy cục bộ. Giải nén `artifacts.zip` để có `artifacts/model.pt` và `artifacts/config.json`. Nếu chỉ cần thử luồng với ảnh mẫu, tạo checkpoint chưa huấn luyện bằng lệnh dưới đây. Script bảo vệ checkpoint có sẵn khỏi bị ghi đè.
+Ứng dụng đọc `model.pt` và `config.json` trong `artifacts/` mặc định. Để dùng mô hình từ pipeline bên dưới, đặt `$env:PLANT_ARTIFACTS = 'artifacts/training'`. Nếu chỉ cần thử luồng với ảnh mẫu, tạo checkpoint chưa huấn luyện bằng lệnh dưới đây. Script bảo vệ checkpoint có sẵn khỏi bị ghi đè.
 
 ```powershell
 .venv\Scripts\python scripts/bootstrap_demo.py
@@ -35,6 +35,34 @@ $env:GEMINI_API_KEY = "<API key của bạn>"
 
 Lịch sử chat được lưu trong `data/chat_history.sqlite3` trên máy chạy ứng dụng. Mở lại cùng đường dẫn có tham số `chat` để tiếp tục xem lịch sử. Người có đường dẫn đó cũng có thể mở cuộc trò chuyện.
 
+## Cấu trúc mã nguồn
+
+- `app.py` khởi động Streamlit và ghép thanh bên chẩn đoán với khung chat.
+- `src/plant_expert/training/` đọc và chia dữ liệu, huấn luyện, đánh giá và xuất checkpoint.
+- `src/plant_expert/diagnosis/` chứa mô hình, tiền xử lý ảnh, suy luận MC Dropout và hỏi đáp triệu chứng Bayes. Huấn luyện và suy luận dùng chung mã mô hình.
+- `src/plant_expert/advice/` định tuyến câu hỏi, truy xuất dữ kiện, gọi API mô hình và tổng hợp tư vấn. Các prompt nằm ở `advice/prompts.py`.
+- `src/plant_expert/data/` quản lý đồ thị tri thức, kết nối Neo4j và lịch sử chat trong SQLite.
+- `src/plant_expert/ui/` hiển thị khung chat và thanh bên chẩn đoán.
+- `notebooks/` chứa notebook đã đăng ký trong pipeline. `notebooks/exploratory/` dành cho notebook khám phá. `tests/` kiểm thử thư viện và ứng dụng.
+
+## Tái lập pipeline ML
+
+Dùng Python 3.12 và chạy từ thư mục gốc. `requirements-ml.txt` ghim phiên bản các thư viện chính của pipeline. Kích hoạt môi trường trước khi chạy DVC để các stage và kernel dùng cùng Python.
+
+```powershell
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-ml.txt
+python -m ipykernel install --sys-prefix --name plant-expert
+dvc repro
+dvc metrics show
+```
+
+1. `prepare_data` lấy hai revision đã ghim của PlantVillage và PlantDoc. DVC theo dõi ảnh trong `data/raw`, kèm mã băm trong `dvc.lock` sau khi stage chạy. Dữ liệu chat và dữ liệu tri thức của ứng dụng có đường dẫn riêng.
+2. `train` chạy `notebooks/train_uncertainty.ipynb` qua Papermill. DVC theo dõi notebook đã thực thi ở `experiments/out/train_uncertainty.ipynb` và checkpoint ở `artifacts/training/`. Dùng `params.yaml` để thay đổi seed, thiết bị hoặc bật `smoke` cho một vòng chạy ngắn.
+3. `experiments/metrics.json` ghi accuracy, coverage và selective risk. Với PR ảnh hưởng tới ML, chạy `dvc metrics diff <nhánh-gốc>` và đưa kết quả vào mẫu PR. Commit `dvc.lock` và file chỉ số thật từ lần chạy. Mỗi nhánh cần có chỉ số để so sánh.
+
+Lần chạy đầu cần mạng để lấy dữ liệu và trọng số khởi tạo. Nếu nhóm có DVC remote chung, cấu hình remote rồi dùng `dvc push` để chia sẻ cache và `dvc pull` để khôi phục. Mặc định pipeline dùng CPU, seed và số luồng cố định. So sánh độ tái lập trên cùng phiên bản thư viện và phần cứng. Notebook đã chạy có metadata thời gian nên có thể khác ở mức tệp dù chỉ số giống nhau.
+
 ## Kiểm thử
 
 ```powershell
@@ -50,9 +78,9 @@ Kiểm tra kết nối AuraDB trước khi nhập dữ liệu:
 .venv\Scripts\python neo4j_connection.py
 ```
 
-File mặc định kết nối `neo4j+s://801041a7.databases.neo4j.io`, user `801041a7`, database `801041a7` và dùng mật khẩu trong biến `NEO4J_PASSWORD` ở đầu file `neo4j_connection.py`. Có thể đặt `NEO4J_URI`, `NEO4J_USERNAME` (hoặc `NEO4J_USER`), `NEO4J_DATABASE` để thay đổi các cấu hình còn lại. Không commit hoặc chia sẻ file chứa mật khẩu thật. Thông báo thành công là `connection_ok = 1`; lệnh kiểm tra không ghi dữ liệu. Trong mã Python, dùng `from neo4j_connection import connect_neo4j` và `with connect_neo4j() as driver:` để mở và đóng kết nối.
+File mặc định kết nối `neo4j+s://801041a7.databases.neo4j.io`, user `801041a7` và database `801041a7`. Đặt mật khẩu qua biến môi trường `NEO4J_PASSWORD`. Có thể đặt `NEO4J_URI`, `NEO4J_USERNAME` (hoặc `NEO4J_USER`) và `NEO4J_DATABASE` để đổi cấu hình. Thông báo thành công là `connection_ok = 1`. Trong mã Python, dùng `from plant_expert.data.neo4j_connection import connect_neo4j` và `with connect_neo4j() as driver:` để mở và đóng kết nối.
 
-Bật Neo4j 5 trở lên và chạy các lệnh sau. Script dùng chung cấu hình kết nối trong `neo4j_connection.py` và cập nhật dữ liệu từ `kg/kg.json`.
+Bật Neo4j 5 trở lên và chạy các lệnh sau. Script dùng cấu hình kết nối trong `src/plant_expert/data/neo4j_connection.py` và cập nhật dữ liệu từ `kg/kg.json`.
 
 ```powershell
 .venv\Scripts\python -m pip install neo4j

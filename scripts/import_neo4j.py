@@ -4,13 +4,11 @@ from collections import defaultdict
 import os
 from pathlib import Path
 import re
-import sys
+
+from plant_expert.data.kg import build_graph, load_kg
+from plant_expert.data.neo4j_connection import connect_neo4j
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from plant_expert.kg import build_graph, load_kg
-from neo4j_connection import connect_neo4j
 
 
 def import_graph(tx, graph):
@@ -48,7 +46,7 @@ def import_graph(tx, graph):
             MATCH (target:PlantKG {{uid: row.target}})
             MERGE (source)-[r:{relationship} {{edge_key: row.edge_key}}]->(target)
             SET r += row.properties
-        """, rows=rows).consume()[[[['['[[[[''[['['['']]']]]]]]]']]]]
+        """, rows=rows).consume()
 
 
 def main():

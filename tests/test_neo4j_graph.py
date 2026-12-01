@@ -2,8 +2,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from plant_expert.neo4j import disease_subgraph
-from plant_expert.graphrag import facts
+from plant_expert.data.neo4j import disease_subgraph
+from plant_expert.advice.graphrag import facts
 
 
 def test_reads_treatment_and_warning_from_selected_database(monkeypatch):
@@ -20,7 +20,7 @@ def test_reads_treatment_and_warning_from_selected_database(monkeypatch):
          "labels": ["PlantKG", "Contraindication"], "target": None,
          "rel": None, "edge": None},
     ], None, None)
-    monkeypatch.setattr("plant_expert.neo4j.connect_neo4j", lambda: driver)
+    monkeypatch.setattr("plant_expert.data.neo4j.connect_neo4j", lambda: driver)
     monkeypatch.setenv("NEO4J_DATABASE", "selected-db")
     graph = disease_subgraph("Late_blight")
     lines = facts(graph, "Late_blight")
@@ -39,6 +39,6 @@ def test_missing_disease_reports_import_instruction(monkeypatch):
     driver = MagicMock()
     driver.__enter__.return_value = driver
     driver.execute_query.return_value = ([], None, None)
-    monkeypatch.setattr("plant_expert.neo4j.connect_neo4j", lambda: driver)
+    monkeypatch.setattr("plant_expert.data.neo4j.connect_neo4j", lambda: driver)
     with pytest.raises(ValueError, match="import_neo4j.py"):
         disease_subgraph("Late_blight")

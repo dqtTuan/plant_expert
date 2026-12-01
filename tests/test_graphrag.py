@@ -6,9 +6,9 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from plant_expert import graphrag
-from plant_expert.kg import build_graph
-from plant_expert.graphrag import (
+from plant_expert.advice import graphrag, model_api
+from plant_expert.data.kg import build_graph
+from plant_expert.advice.graphrag import (
     GeminiError, OllamaError, VectorIndex, advise, build_prompt, facts, subgraph,
 )
 
@@ -93,7 +93,7 @@ def test_advise_uses_gemini_by_default(kg, monkeypatch, parts):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     response = {"candidates": [{"content": {"parts": parts}}]}
     urlopen = Mock(return_value=BytesIO(json.dumps(response).encode("utf-8")))
-    monkeypatch.setattr(graphrag.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(model_api.urllib.request, "urlopen", urlopen)
 
     result = advise("Cách trị?", "Late_blight", kg, build_graph(kg), None)
 
@@ -151,7 +151,7 @@ def test_advise_offline_fallback(kg, tmp_path):
 
 def test_advise_queries_neo4j_when_graph_is_none(kg, monkeypatch):
     retrieve = Mock(return_value=subgraph(build_graph(kg), "Late_blight"))
-    monkeypatch.setattr("plant_expert.graphrag.disease_subgraph", retrieve)
+    monkeypatch.setattr("plant_expert.advice.graphrag.disease_subgraph", retrieve)
     result = advise("Cách trị?", "Late_blight", kg, None, None, generate=lambda _: "answer")
     retrieve.assert_called_once_with("Late_blight")
     assert any("Mancozeb" in line for line in result["facts"])

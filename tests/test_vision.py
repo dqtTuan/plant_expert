@@ -6,7 +6,7 @@ import torch
 from PIL import Image
 from torch import nn
 
-from plant_expert.vision import (
+from plant_expert.diagnosis.vision import (
     build_model, diagnose, enable_mc_dropout, load, mc_predict, mutual_info,
     predictive_entropy, preprocess,
 )

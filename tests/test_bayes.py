@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from plant_expert.bayes import (
+from plant_expert.diagnosis.bayes import (
     answer, candidate_prior, entropy, final, info_gain, is_done, next_question,
     start, update,
 )
