@@ -1,6 +1,6 @@
 """Connect to Neo4j AuraDB; run this file to check database access."""
 import os
-NEO4J_PASSWORD = ""
+NEO4J_PASSWORD = '1AzghiwIZ4PS64aDVa8_NTGSLDhzpTfnnPa_wL1VI-M'
 
 
 def connect_neo4j(uri=None, username=None):

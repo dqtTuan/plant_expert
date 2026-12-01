@@ -163,13 +163,20 @@ def build_prompt(question: str, disease_vi: str, fact_lines: list[str], passages
     ctx_pass = "\n\n".join(passages)
     return (
         f"Bạn là chuyên gia bảo vệ thực vật. Bệnh cần tra cứu trên cây cà chua: {disease_vi}.\n\n"
-        f"=== TRI THỨC ĐỒ THỊ (BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI) ===\n{ctx_facts}\n\n"
+        f"=== TRI THỨC ĐỒ THỊ ===\n{ctx_facts}\n\n"
         f"=== CẨM NANG KHUYẾN NÔNG ===\n{ctx_pass}\n\n"
         f"Câu hỏi của nông dân: {question}\n\n"
         "YÊU CẦU BẮT BUỘC:\n"
-        "1. Chỉ sử dụng đúng tên hoạt chất, liều lượng và thời gian cách ly có trong phần TRI THỨC ĐỒ THỊ ở trên; tuyệt đối không tự bịa thêm tên hoạt chất hoặc số liệu.\n"
-        "2. Nếu liều lượng ghi 'theo hướng dẫn trên nhãn sản phẩm' thì giữ nguyên cụm từ đó.\n"
-        "3. Bắt buộc có mục riêng tiêu đề 'Cảnh báo chống chỉ định' trích dẫn đầy đủ mọi dòng CẢNH BÁO trong đồ thị."
+        "1. Trả lời trực tiếp và chi tiết bằng tiếng Việt trong phạm vi câu hỏi. "
+        "Với câu hỏi nhận diện, mô tả các dấu hiệu và vị trí cần quan sát nếu dữ liệu có nêu. "
+        "Với câu hỏi chăm sóc hoặc xử lý bệnh, trình bày theo các bước và giải thích cách làm, "
+        "thời điểm áp dụng và dấu hiệu cần theo dõi khi có căn cứ. "
+        "Nếu người dùng chỉ hỏi tên cây, chỉ nêu tên cây. "
+        "Nếu dữ liệu chưa đủ, nêu rõ phần còn thiếu. Bỏ lời chào và nội dung ngoài câu hỏi.\n"
+        "2. Khi đề cập hoạt chất, liều lượng hoặc thời gian cách ly, dùng đúng dữ liệu trong TRI THỨC ĐỒ THỊ. "
+        "Giữ nguyên cụm 'theo hướng dẫn trên nhãn sản phẩm' nếu đó là liều lượng được ghi.\n"
+        "3. Khi tư vấn sử dụng một hoạt chất, kèm đầy đủ các cảnh báo chống chỉ định trong đồ thị liên quan đến hoạt chất đó. "
+        "Với câu hỏi về cảnh báo, chỉ nêu các cảnh báo thuộc phạm vi câu hỏi."
     )
 
 
@@ -184,6 +191,42 @@ def offline_fallback_generate(disease_vi: str, fact_lines: list[str], passages: 
         parts.append("\n### Trích đoạn cẩm nang khuyến nông")
         parts.append(passages[0])
     return "\n".join(parts)
+
+
+def answer_question(
+    question: str,
+    disease_id: str | None,
+    kg: dict | None,
+    G: nx.MultiDiGraph | None,
+    index: VectorIndex | None,
+) -> dict:
+    question = question.strip()
+    if not question and disease_id is not None and kg is not None:
+        return advise("Có thể xử lý bệnh này thế nào?", disease_id, kg, G, index)
+
+    greeting = " ".join(question.casefold().strip("!?.…").split())
+    if greeting in {"xin chào", "chào", "chào bạn", "xin chao", "hello", "hi"}:
+        answer = "Xin chào!"
+    else:
+        try:
+            answer = gemini_generate(
+                "Trả lời tự nhiên và trực tiếp bằng tiếng Việt. "
+                "Với lời chào, chỉ chào lại. Với câu hỏi ngoài chủ đề cây trồng, trả lời bình thường. "
+                "Với câu hỏi chung về cây trồng, trả lời chi tiết trong phạm vi được hỏi. "
+                "Khi hướng dẫn trồng hoặc chăm sóc, nêu các bước thực hiện, điều kiện áp dụng "
+                "và giải thích lý do khi hữu ích. Nếu chỉ hỏi một thông tin cụ thể, trả lời đúng thông tin đó. "
+                "Chỉ trả về đúng chữ TRUY_XUAT nếu câu hỏi cần kết quả chẩn đoán ảnh lá, "
+                "hoặc hỏi về bệnh hay cách chăm sóc, xử lý cây cà chua đang được chẩn đoán. "
+                "Ví dụ: 'Cách xử lý bệnh này?' → TRUY_XUAT.\n\n"
+                f"Câu hỏi: {question}"
+            )
+        except GeminiError:
+            answer = "Hiện chưa thể trả lời câu hỏi. Vui lòng thử lại khi Gemini khả dụng."
+        if answer == "TRUY_XUAT":
+            if disease_id is not None and kg is not None:
+                return advise(question, disease_id, kg, G, index)
+            answer = "Bạn hãy chọn ảnh lá và hoàn tất chẩn đoán ở thanh bên để mình tư vấn cho cây này."
+    return {"answer": answer, "facts": [], "passages": [], "context": "", "fallback": False}
 
 
 def advise(

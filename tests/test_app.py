@@ -13,10 +13,12 @@ APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
 
 def test_app_without_artifacts_shows_error(tmp_path, monkeypatch):
     monkeypatch.setenv("PLANT_ARTIFACTS", str(tmp_path))
+    monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
     at = AppTest.from_file(APP_PATH)
     at.run(timeout=15)
     assert not at.exception
     assert len(at.error) == 1
+    assert len(at.chat_input) == 1
 
 
 def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
@@ -36,6 +38,7 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
     }
     (tmp_path / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
     monkeypatch.setenv("PLANT_ARTIFACTS", str(tmp_path))
+    monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
     at = AppTest.from_file(APP_PATH)
     at.run(timeout=20)
     assert not at.exception
@@ -48,6 +51,7 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
     advise = graphrag.advise
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(graphrag, "gemini_generate", lambda _: "TRUY_XUAT")
     monkeypatch.setattr(graphrag, "advise", lambda q, disease, kg, graph, _: advise(
         q, disease, kg, graph, None,
     ))
@@ -57,20 +61,39 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
     for _ in range(3):
         at.button[-1].click().run()
         assert not at.exception
-    at.text_input[0].set_value("Cach xu ly?")
-    at.button[-1].click().run()
+    at.chat_input[0].set_value("Cach xu ly?").run()
     assert not at.exception
-    result = at.session_state.advice
-    assert result["fallback"]
-    assert result["facts"] and result["passages"]
+    assert len(at.chat_message) == 2
+    assert len(at.expander) == 1
     assert any("Gemini" in caption.value for caption in at.caption)
 
     def unavailable_graph(_disease):
         raise ValueError("Không tìm thấy bệnh trong Neo4j")
 
     monkeypatch.setattr(graphrag, "disease_subgraph", unavailable_graph)
-    at.button[-1].click().run()
+    at.chat_input[0].set_value("Cach xu ly?").run()
     assert not at.exception
-    assert len(at.error) == 1
-    assert "Neo4j" in at.error[0].value
-    assert at.session_state.advice is None
+    assert "Neo4j" in at.chat_message[-1].markdown[0].value
+
+    def answer_general_question(prompt):
+        assert prompt.endswith("Câu hỏi: 2 + 2 bằng bao nhiêu?")
+        assert "Mancozeb" not in prompt
+        return "2 + 2 bằng 4."
+
+    monkeypatch.setattr(graphrag, "gemini_generate", answer_general_question)
+    for question, answer in [("Xin chào!", "Xin chào!"), ("2 + 2 bằng bao nhiêu?", "2 + 2 bằng 4.")]:
+        at.chat_input[0].set_value(question).run()
+        assert not at.exception
+        assert not at.error
+        assert not at.chat_message[-1].expander
+        assert at.chat_message[-1].markdown[0].value == answer
+
+    reopened = AppTest.from_file(APP_PATH)
+    reopened.query_params["chat"] = at.query_params["chat"]
+    reopened.run()
+    assert not reopened.exception
+    assert len(reopened.chat_message) == 8
+    assert reopened.chat_message[-1].markdown[0].value == "2 + 2 bằng 4."
+
+    separate = AppTest.from_file(APP_PATH).run()
+    assert not separate.chat_message

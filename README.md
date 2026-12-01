@@ -26,12 +26,14 @@ ollama pull bge-m3
 .venv\Scripts\python scripts/build_index.py
 ```
 
-Tạo API key trong [Google AI Studio](https://aistudio.google.com/api-keys), rồi đặt biến môi trường trong cùng cửa sổ PowerShell dùng để khởi động ứng dụng. Sau khi chọn ảnh và hoàn tất chẩn đoán, nhấn **Tra cứu** để nhận tư vấn.
+Tạo API key trong [Google AI Studio](https://aistudio.google.com/api-keys), rồi đặt biến môi trường trong cùng cửa sổ PowerShell dùng để khởi động ứng dụng. Nhập câu hỏi trong khung chat. Để hỏi về một lá cà chua cụ thể, tải ảnh và hoàn tất chẩn đoán ở thanh bên trước khi gửi tin nhắn.
 
 ```powershell
 $env:GEMINI_API_KEY = "<API key của bạn>"
 .venv\Scripts\python -m streamlit run app.py
 ```
+
+Lịch sử chat được lưu trong `data/chat_history.sqlite3` trên máy chạy ứng dụng. Mở lại cùng đường dẫn có tham số `chat` để tiếp tục xem lịch sử. Người có đường dẫn đó cũng có thể mở cuộc trò chuyện.
 
 ## Kiểm thử
 
@@ -70,7 +72,7 @@ LIMIT 30
 
 ## GraphRAG truy xuất từ AuraDB
 
-Ứng dụng Streamlit đọc đồ thị con hai bước trực tiếp từ Neo4j mỗi lần nhấn **Tra cứu**. Dữ liệu AuraDB cần được nhập bằng `scripts/import_neo4j.py` trước. Nếu dữ liệu đã có thì không cần nhập lại. Thuộc tính hoạt chất, liều lượng, thời gian cách ly, nguồn và cảnh báo được lấy từ database. Nếu kết nối lỗi hoặc chưa có bệnh cần tìm, ứng dụng báo lỗi thay vì tự dùng đồ thị JSON thay thế.
+Ứng dụng Streamlit đọc đồ thị con hai bước trực tiếp từ Neo4j khi câu hỏi cần dữ liệu chẩn đoán. Dữ liệu AuraDB cần được nhập bằng `scripts/import_neo4j.py` trước. Nếu dữ liệu đã có thì không cần nhập lại. Thuộc tính hoạt chất, liều lượng, thời gian cách ly, nguồn và cảnh báo được lấy từ database. Nếu kết nối lỗi hoặc chưa có bệnh cần tìm, ứng dụng báo lỗi thay vì tự dùng đồ thị JSON thay thế.
 
 `kg/kg.json` vẫn cung cấp danh sách bệnh và xác suất triệu chứng cho phần hỏi đáp Bayes; cẩm nang và chỉ mục vector vẫn nằm cục bộ. Khi thêm hoặc đổi ID bệnh, cần đồng bộ file này, checkpoint và dữ liệu Neo4j.
 

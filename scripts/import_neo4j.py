@@ -48,7 +48,7 @@ def import_graph(tx, graph):
             MATCH (target:PlantKG {{uid: row.target}})
             MERGE (source)-[r:{relationship} {{edge_key: row.edge_key}}]->(target)
             SET r += row.properties
-        """, rows=rows).consume()
+        """, rows=rows).consume()[[[['['[[[[''[['['['']]']]]]]]]']]]]
 
 
 def main():
