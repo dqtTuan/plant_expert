@@ -2,7 +2,7 @@
 
 1. **CNN + MC Dropout (T=20).** ConvNeXt-Tiny chạy 20 lượt suy luận có Dropout. Ứng dụng lấy trung bình xác suất lớp, tính entropy dự đoán và mutual information (MI).
 2. **Active Bayesian Questioning.** Khi entropy vượt ngưỡng trong checkpoint, hệ thống hỏi tối đa ba câu triệu chứng. Mỗi lượt chọn câu có Information Gain cao nhất và cập nhật hậu nghiệm Bayes theo câu trả lời.
-3. **Agricultural GraphRAG.** Với bệnh ứng viên, ứng dụng lấy đồ thị con hai bước và tìm đoạn cẩm nang liên quan bằng vector. Ollama tổng hợp câu trả lời từ hai nguồn. Khi Ollama không khả dụng, ứng dụng vẫn truy xuất bằng vector 3-gram và hiển thị căn cứ trực tiếp.
+3. **Agricultural GraphRAG.** Với bệnh ứng viên, ứng dụng lấy đồ thị con hai bước và tìm đoạn cẩm nang liên quan bằng vector. Gemini 3.5 Flash-Lite nhận câu hỏi và dữ liệu truy xuất dưới dạng văn bản để tổng hợp câu trả lời. Nếu Gemini không khả dụng, ứng dụng hiển thị dữ liệu truy xuất trực tiếp.
 
 ## Chạy ứng dụng
 
@@ -19,17 +19,17 @@ Chạy [notebook huấn luyện](notebooks/train_uncertainty.ipynb) trên Colab,
 .venv\Scripts\python scripts/bootstrap_demo.py
 ```
 
-Để dùng embeddings BGE-M3 và phần tổng hợp của Ollama, chạy Ollama rồi tạo chỉ mục:
+Nếu muốn dùng embeddings BGE-M3 để tìm đoạn cẩm nang, chạy Ollama rồi tạo chỉ mục. Ứng dụng có thể truy xuất bằng vector 3-gram khi không có Ollama.
 
 ```powershell
 ollama pull bge-m3
-ollama pull qwen2.5:7b-instruct
 .venv\Scripts\python scripts/build_index.py
 ```
 
-Khởi động ứng dụng và tải ảnh lá hoặc chọn ảnh mẫu:
+Tạo API key trong [Google AI Studio](https://aistudio.google.com/api-keys), rồi đặt biến môi trường trong cùng cửa sổ PowerShell dùng để khởi động ứng dụng. Sau khi chọn ảnh và hoàn tất chẩn đoán, nhấn **Tra cứu** để nhận tư vấn.
 
 ```powershell
+$env:GEMINI_API_KEY = "<API key của bạn>"
 .venv\Scripts\python -m streamlit run app.py
 ```
 

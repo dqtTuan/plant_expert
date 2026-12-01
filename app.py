@@ -101,7 +101,7 @@ with st.form("advice_form"):
     submitted = st.form_submit_button("Tra cứu")
 if submitted:
     st.session_state.advice = None
-    with st.spinner("Đang tra cứu đồ thị và cẩm nang..."):
+    with st.spinner("Đang tra cứu đồ thị, cẩm nang và tổng hợp câu trả lời..."):
         try:
             st.session_state.advice = graphrag.advise(
                 query.strip() or "Có thể xử lý bệnh này thế nào?", disease_id, kg, graph, index
@@ -111,7 +111,7 @@ if submitted:
 
 if advice := st.session_state.advice:
     if advice["fallback"]:
-        st.caption("Ollama không khả dụng. Đang hiển thị kết quả truy xuất trực tiếp.")
+        st.caption("Gemini chưa được cấu hình hoặc không trả về câu trả lời. Đang hiển thị dữ liệu truy xuất trực tiếp.")
     st.markdown(advice["answer"])
     if advice["facts"] or advice["passages"]:
         with st.expander("Căn cứ từ đồ thị con và cẩm nang"):

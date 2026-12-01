@@ -47,11 +47,9 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
     monkeypatch.setattr(vision, "diagnose", lambda *args: {"p_mean": probabilities, "H": 2.0, "MI": 0.1})
     advise = graphrag.advise
 
-    def unavailable(_prompt):
-        raise graphrag.OllamaError("offline test")
-
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(graphrag, "advise", lambda q, disease, kg, graph, _: advise(
-        q, disease, kg, graph, None, generate=unavailable,
+        q, disease, kg, graph, None,
     ))
 
     at.selectbox[0].select_index(1).run()
@@ -65,6 +63,7 @@ def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
     result = at.session_state.advice
     assert result["fallback"]
     assert result["facts"] and result["passages"]
+    assert any("Gemini" in caption.value for caption in at.caption)
 
     def unavailable_graph(_disease):
         raise ValueError("Không tìm thấy bệnh trong Neo4j")
