@@ -1,0 +1,19 @@
+schema: '2.0'
+stages:
+  prepare_data:
+    cmd: python scripts/prepare_training_data.py
+    deps:
+    - path: scripts/prepare_training_data.py
+      hash: md5
+      md5: 9326aecece1e4388f7cd9f30e867e9b4
+      size: 3693
+    - path: src/plant_expert/training/datasets.py
+      hash: md5
+      md5: 1494c0a7dbc7d545490989b7f234f68e
+      size: 6099
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: ff3647771ec4ee6e75f9a1ce0e9834c0.dir
+      size: 528112413
+      nfiles: 18906

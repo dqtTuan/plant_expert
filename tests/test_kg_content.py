@@ -1,7 +1,7 @@
 from pathlib import Path
 import networkx as nx
 import pytest
-from plant_expert.kg import CLASSES, build_graph, likelihood_matrix, load_kg
+from plant_expert.data.kg import CLASSES, build_graph, likelihood_matrix, load_kg
 
 KG_PATH = Path("kg/kg.json")
 MANUAL_DIR = Path("kg/manual")

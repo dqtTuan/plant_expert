@@ -1,0 +1,30 @@
+stages:
+  prepare_data:
+    cmd: python scripts/prepare_training_data.py
+    deps:
+      - scripts/prepare_training_data.py
+      - src/plant_expert/training/datasets.py
+    outs:
+      - data/raw
+  train:
+    cmd: python scripts/run_training_notebook.py
+    deps:
+      - data/raw
+      - scripts/run_training_notebook.py
+      - notebooks/train_uncertainty.ipynb
+      - requirements-ml.txt
+      - src/plant_expert/training/pipeline.py
+      - src/plant_expert/training/datasets.py
+      - src/plant_expert/diagnosis/vision.py
+      - src/plant_expert/data/kg.py
+    params:
+      - seed
+      - smoke
+      - device
+      - threads
+    outs:
+      - artifacts/training
+      - experiments/out/train_uncertainty.ipynb
+    metrics:
+      - experiments/metrics.json:
+          cache: false

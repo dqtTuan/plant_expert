@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from plant_expert.kg import CLASSES, build_graph, likelihood_matrix, validate
+from plant_expert.data.kg import CLASSES, build_graph, likelihood_matrix, validate
 
 MINI = Path(__file__).parent / "fixtures" / "mini_kg.json"
 

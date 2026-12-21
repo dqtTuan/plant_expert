@@ -5,21 +5,15 @@ from pathlib import Path
 from unittest.mock import Mock, call
 
 import pytest
-from sklearn.model_selection import train_test_split
+from plant_expert.training import datasets as training_data
 
 NB_PATH = Path("notebooks/train_uncertainty.ipynb")
-
-EXPECTED_ARTIFACTS = [
-    "model.pt",
-    "config.json",
-]
-
 
 def test_notebook_cells_parse():
     assert NB_PATH.exists(), "notebook missing"
     nb = json.loads(NB_PATH.read_text(encoding="utf-8"))
     code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
-    assert len(code_cells) >= 5
+    assert len(code_cells) == 3
     for i, c in enumerate(code_cells):
         src = "".join(c["source"]) if isinstance(c["source"], list) else c["source"]
         clean = "\n".join(
@@ -29,21 +23,22 @@ def test_notebook_cells_parse():
         ast.parse(clean, filename=f"cell_{i}")
 
 
-def test_notebook_writes_expected_artifacts():
-    raw = NB_PATH.read_text(encoding="utf-8")
-    for name in EXPECTED_ARTIFACTS:
-        assert name in raw, f"missing artifact {name} in notebook"
-    assert "np.trapz(" not in raw, "np.trapz removed in NumPy 2.0+; use np.trapezoid"
-
-
-def test_notebook_recovers_incomplete_plantvillage_checkout(tmp_path, monkeypatch):
+def test_notebook_uses_library_and_defines_papermill_parameters():
     nb = json.loads(NB_PATH.read_text(encoding="utf-8"))
-    sources = ["".join(cell["source"]) for cell in nb["cells"]]
-    source = next(src for src in sources if "PV_MAP =" in src)
+    params = [cell for cell in nb["cells"] if "parameters" in cell["metadata"].get("tags", [])]
+    assert len(params) == 1
+    source = "\n".join("".join(cell["source"]) for cell in nb["cells"])
+    assert "from plant_expert.training.pipeline import run_training" in source
+    assert all(path in source for path in ("data/raw", "artifacts/training", "experiments/metrics.json"))
+
+
+def test_recovers_incomplete_plantvillage_checkout(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     village = Path("data/PlantVillage-Dataset")
     (village / ".git").mkdir(parents=True)
-    Path("data/PlantDoc-Dataset").mkdir()
+    plantdoc = Path("data/PlantDoc-Dataset/test/Tomato leaf")
+    plantdoc.mkdir(parents=True)
+    (plantdoc / "leaf.jpg").touch()
 
     def finish_checkout(args, *, check):
         assert check
@@ -56,12 +51,11 @@ def test_notebook_recovers_incomplete_plantvillage_checkout(tmp_path, monkeypatc
                 (path / f"{i}.jpg").touch()
 
     git = Mock(side_effect=finish_checkout)
-    namespace = dict(Path=Path, subprocess=Mock(run=git), train_test_split=train_test_split, SMOKE=True, SEED=42)
-    exec(source, namespace)
-
+    monkeypatch.setattr(training_data.subprocess, "run", git)
+    train, val, test, _ = training_data.load_splits(Path("data"), seed=42, smoke=True, allow_download=True)
     git.assert_called_once()
-    for split in ("train_items", "val_items", "test_items"):
-        assert len({label for _, label in namespace[split]}) == 10
+    for split in (train, val, test):
+        assert len({label for _, label in split}) == 10
 
 
 @pytest.mark.parametrize("village_mount, doc_mount, auto_attach", [
@@ -70,12 +64,7 @@ def test_notebook_recovers_incomplete_plantvillage_checkout(tmp_path, monkeypatc
     ("datasets/emmarex/plantdisease/PlantVillage", "datasets/abdulhasibuddin/plant-doc-dataset", False),
     ("plantdisease/PlantVillage", "plant-doc-dataset", True),
 ])
-def test_notebook_loads_both_kaggle_datasets(tmp_path, monkeypatch, village_mount, doc_mount, auto_attach):
-    nb = json.loads(NB_PATH.read_text(encoding="utf-8"))
-    sources = ["".join(cell["source"]) for cell in nb["cells"]]
-    source = next(src for src in sources if "PV_MAP =" in src)
-    map_assignment = next(node for node in ast.parse(source).body if isinstance(node, ast.Assign)
-                          and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "PV_MAP")
+def test_loads_both_kaggle_datasets(tmp_path, monkeypatch, village_mount, doc_mount, auto_attach):
     monkeypatch.chdir(tmp_path)
     Path("data/PlantVillage-Dataset/raw/color").mkdir(parents=True)
     kaggle_input = tmp_path / "input"
@@ -86,7 +75,7 @@ def test_notebook_loads_both_kaggle_datasets(tmp_path, monkeypatch, village_moun
     test_leaf = plantdoc / "test/Tomato leaf/leaf.jpg"
     test_leaf.parent.mkdir(parents=True)
     test_leaf.touch()
-    folders = ast.literal_eval(map_assignment.value)
+    folders = training_data.PV_MAP
     if color.name == "PlantVillage":
         folders = [
             "Tomato_Bacterial_spot", "Tomato_Early_blight", "Tomato_Late_blight", "Tomato_Leaf_Mold",
@@ -104,16 +93,13 @@ def test_notebook_loads_both_kaggle_datasets(tmp_path, monkeypatch, village_moun
     git = Mock()
     download = Mock(side_effect=[str(color.parent), str(plantdoc.parent)])
     monkeypatch.setitem(sys.modules, "kagglehub", Mock(dataset_download=download))
-    result = dict(
-        Path=lambda value: kaggle_input if value == "/kaggle/input" else Path(value),
-        subprocess=Mock(run=git), train_test_split=train_test_split, SMOKE=True, SEED=42,
+    monkeypatch.setattr(training_data.subprocess, "run", git)
+    train, val, test, plantdoc_items = training_data.load_splits(
+        Path("data"), seed=42, smoke=True, kaggle_input=kaggle_input
     )
-    exec(source, result)
-
     git.assert_not_called()
     expected_downloads = [call("emmarex/plantdisease"), call("abdulhasibuddin/plant-doc-dataset")]
     assert download.call_args_list == (expected_downloads if auto_attach else [])
-    assert result["pv_color"] == color
-    assert result["pd_items"] == [(str(test_leaf), "healthy")]
-    assert sum(len(result[split]) for split in ("train_items", "val_items", "test_items")) == 200
-
+    assert all(Path(path).is_relative_to(color) for split in (train, val, test) for path, _ in split)
+    assert plantdoc_items == [(str(test_leaf), "healthy")]
+    assert sum(map(len, (train, val, test))) == 200

@@ -1,0 +1,4 @@
+seed: 42
+smoke: false
+device: cpu
+threads: 4

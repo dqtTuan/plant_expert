@@ -1,16 +1,14 @@
 """Create an untrained checkpoint to exercise the app locally."""
 import argparse
 import json
-import sys
 from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+from plant_expert.data.kg import CLASSES
+from plant_expert.diagnosis.vision import build_model
 
-from plant_expert.kg import CLASSES
-from plant_expert.vision import build_model
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def generate_artifacts(art_dir: Path, tau: float = 1.55) -> None:

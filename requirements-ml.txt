@@ -1,0 +1,11 @@
+-e .
+dvc==3.67.1
+papermill==2.7.0
+ipykernel==7.4.0
+PyYAML==6.0.4
+torch==2.15.0
+torchvision==0.29.2
+numpy==2.5.4
+scikit-learn==1.9.1
+Pillow==13.0.0
+networkx==3.7

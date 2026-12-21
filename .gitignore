@@ -1,6 +1,6 @@
 .venv/
 artifacts/
-data/
+/data/
 __pycache__/
 *.pyc
 kg/index.npz
@@ -8,3 +8,4 @@ kg/index.npz
 experiments/out/
 experiments/answers_sim.csv
 .pytest_cache/
+*.egg-info/
