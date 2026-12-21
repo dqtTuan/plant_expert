@@ -50,7 +50,7 @@ def start(p: np.ndarray, H: float, tau: float, k: int = 3) -> State:
 
 
 def is_done(st: State, conf: float = 0.85, max_q: int = 3) -> bool:
-    return (not st.gated) or (len(st.asked) > 0 and st.post.max() >= conf) or len(st.asked) >= max_q
+    return final(st, conf)[2] or len(st.asked) >= max_q
 
 
 def next_question(st: State, L: np.ndarray) -> int | None:
@@ -70,7 +70,8 @@ def answer(st: State, s: int, ans: str, L: np.ndarray) -> State:
                  history=st.history + [(s, ans, post)], gated=st.gated)
 
 
-def final(st: State) -> tuple[int, float, bool]:
+def final(st: State, conf: float = 0.85) -> tuple[int, float, bool]:
     i = int(np.argmax(st.post))
     prob = float(st.post[i])
-    return int(st.cand[i]), prob, bool((not st.gated) or (len(st.asked) > 0 and prob >= 0.85))
+    observed = any(response != "unknown" for _, response, _ in st.history)
+    return int(st.cand[i]), prob, bool(not st.gated or (observed and prob >= conf))

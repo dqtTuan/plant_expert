@@ -32,6 +32,11 @@ def enable_mc_dropout(model: nn.Module) -> None:
 @torch.no_grad()
 def mc_predict(model: nn.Module, x: torch.Tensor, T: int = 20) -> np.ndarray:
     enable_mc_dropout(model)
+    if isinstance(model, models.ConvNeXt):
+        # ConvNeXt's inference-time dropout is only in the classifier head.
+        features = model.avgpool(model.features(x))
+        logits = model.classifier(features.repeat(T, 1, 1, 1))
+        return torch.softmax(logits, dim=-1).reshape(T, len(x), -1).cpu().numpy()
     out = [torch.softmax(model(x), dim=-1).cpu().numpy() for _ in range(T)]
     return np.stack(out, axis=0)
 
@@ -69,7 +74,7 @@ def load(artifacts_dir: str = "artifacts", device: str | None = None) -> tuple[n
 def diagnose(model: nn.Module, cfg: dict, img: Image.Image) -> dict:
     dev = cfg.get("device", next(model.parameters()).device)
     x = preprocess(img, cfg).to(dev)
-    probs = mc_predict(model, x, T=20)[:, 0, :]  # [T, C]
+    probs = mc_predict(model, x, T=cfg.get("T", 20))[:, 0, :]  # [T, C]
     p_mean = probs.mean(axis=0)
     return {
         "p_mean": p_mean,

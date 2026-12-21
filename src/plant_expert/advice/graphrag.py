@@ -1,7 +1,7 @@
 """Route questions and synthesize answers from graph facts and manuals."""
 import networkx as nx
 
-from plant_expert.advice.model_api import GeminiError, OllamaError, gemini_generate, ollama_embed
+from plant_expert.advice.model_api import OllamaError, ollama_embed, ollama_generate
 from plant_expert.data.neo4j import disease_subgraph
 from plant_expert.advice.prompts import RETRIEVAL_REQUEST, build_prompt, build_routing_prompt
 from plant_expert.advice.retrieval import MANUAL_DIR, VectorIndex, char_ngram_embed, facts, subgraph
@@ -36,13 +36,13 @@ def answer_question(
         answer = "Xin chào!"
     else:
         try:
-            answer = gemini_generate(build_routing_prompt(question))
-        except GeminiError:
-            answer = "Hiện chưa thể trả lời câu hỏi. Vui lòng thử lại khi Gemini khả dụng."
+            answer = ollama_generate(build_routing_prompt(question))
+        except OllamaError:
+            answer = "Chưa gọi được mô hình trên Ollama. Kiểm tra Ollama hoặc chọn Xem hướng xử lý để đọc dữ kiện từ đồ thị."
         if answer == RETRIEVAL_REQUEST:
             if disease_id is not None and kg is not None:
                 return advise(question, disease_id, kg, G, index)
-            answer = "Bạn hãy chọn ảnh lá và hoàn tất chẩn đoán ở thanh bên để mình tư vấn cho cây này."
+            answer = "Bạn hãy tải ảnh lá và hoàn tất chẩn đoán để mình tư vấn cho cây này."
     return {"answer": answer, "facts": [], "passages": [], "context": "", "fallback": False}
 
 
@@ -52,7 +52,7 @@ def advise(
     kg: dict,
     G: nx.MultiDiGraph | None,
     index: VectorIndex | None,
-    generate=gemini_generate,
+    generate=ollama_generate,
     embed=ollama_embed,
 ) -> dict:
     if disease_id == "healthy":
@@ -76,7 +76,7 @@ def advise(
     try:
         ans = generate(build_prompt(question, disease_vi, fact_lines, passages))
         used_fallback = False
-    except GeminiError:
+    except OllamaError:
         ans = offline_fallback_generate(disease_vi, fact_lines, passages)
         used_fallback = True
     return {"answer": ans, "facts": fact_lines, "passages": passages, "context": context, "fallback": used_fallback}

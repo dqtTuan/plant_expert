@@ -1,4 +1,4 @@
-"""Gemini prompts for question routing and plant advice."""
+"""Prompts for question routing and plant advice."""
 
 RETRIEVAL_REQUEST = "TRUY_XUAT"
 
