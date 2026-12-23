@@ -41,10 +41,14 @@ def load_resources(root, artifacts_dir):
 
 
 def render_diagnosis(root: Path) -> Diagnosis | None:
-    trained_dir = root / "artifacts/training"
-    default_dir = trained_dir if (trained_dir / "model.pt").is_file() and (
-        trained_dir / "config.json"
-    ).is_file() else root / "artifacts"
+    artifacts_root = root / "artifacts"
+    trained_dir = artifacts_root / "training"
+    candidates = (trained_dir, artifacts_root, artifacts_root / "yolo11-smoke")
+    default_dir = next(
+        (directory for directory in candidates
+         if all((directory / name).is_file() for name in ("model.pt", "config.json"))),
+        trained_dir,
+    )
     artifacts_dir = Path(os.environ.get("PLANT_ARTIFACTS", default_dir))
     if not all((artifacts_dir / name).is_file() for name in ("model.pt", "config.json")):
         st.error(f"Thiếu model.pt hoặc config.json trong {artifacts_dir}. Xem README để huấn luyện hoặc tạo checkpoint demo.")
@@ -55,7 +59,14 @@ def render_diagnosis(root: Path) -> Diagnosis | None:
         st.error("PLANT_GRAPH_BACKEND cần có giá trị local hoặc neo4j.")
         return None
 
-    model, cfg, kg, local_graph, index = load_resources(root, artifacts_dir)
+    try:
+        model, cfg, kg, local_graph, index = load_resources(root, artifacts_dir)
+    except vision.IncompatibleCheckpointError:
+        st.error(
+            f"Checkpoint trong {artifacts_dir} không dùng YOLO11n-cls. "
+            "Hãy huấn luyện lại hoặc chọn thư mục checkpoint YOLO11 bằng PLANT_ARTIFACTS."
+        )
+        return None
     classes = cfg["classes"]
     tau = float(cfg["tau"])
     passes = cfg.get("T", 20)

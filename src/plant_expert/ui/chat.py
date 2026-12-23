@@ -42,21 +42,23 @@ def render_chat(diagnosis, db_path: Path):
             show_answer(advice)
 
     confirmed = diagnosis is not None and diagnosis.confirmed_id is not None
-    if diagnosis is None:
-        st.caption("Tải ảnh lá và hoàn tất chẩn đoán để mở phần tư vấn.")
-    elif not confirmed:
-        st.caption("Tư vấn cho ảnh này sẽ mở khi chẩn đoán được xác nhận.")
+    if not confirmed:
+        st.caption("Bạn có thể hỏi về các loại cây. Tư vấn riêng cho ảnh lá cà chua cần kết quả chẩn đoán đã xác nhận.")
     treatment = confirmed and diagnosis.confirmed_id != "healthy" and st.button("Xem hướng xử lý")
-    message = st.chat_input("Nhập tin nhắn", disabled=not confirmed)
+    message = st.chat_input("Nhập tin nhắn")
     question = "Có thể xử lý bệnh này thế nào?" if treatment else (message or "").strip()
-    if confirmed and question:
+    if question:
+        context = (None, None, None, None)
+        if confirmed:
+            graph = None if diagnosis.use_neo4j else diagnosis.local_graph
+            context = (diagnosis.confirmed_id, diagnosis.kg, graph, diagnosis.index)
+        recent_questions = tuple(previous for previous, _ in history[-4:])
         with transcript:
             st.chat_message("user").text(question)
             with st.spinner("Đang trả lời..."):
                 try:
-                    graph = None if diagnosis.use_neo4j else diagnosis.local_graph
                     advice = graphrag.answer_question(
-                        "" if treatment else question, diagnosis.confirmed_id, diagnosis.kg, graph, diagnosis.index
+                        "" if treatment else question, *context, recent_questions=recent_questions
                     )
                 except (DriverError, Neo4jError, ValueError):
                     advice = {"answer": "Chưa truy xuất được dữ liệu chẩn đoán từ Neo4j. Bạn có thể thử lại sau."}

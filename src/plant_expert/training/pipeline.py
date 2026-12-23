@@ -18,7 +18,7 @@ from torchvision import transforms
 from plant_expert.data.kg import CLASSES, likelihood_matrix, load_kg
 from plant_expert.training import evaluation
 from plant_expert.training.datasets import load_splits
-from plant_expert.diagnosis.vision import build_model, predictive_entropy, preprocess
+from plant_expert.diagnosis.vision import ARCHITECTURE, build_model, predictive_entropy, preprocess
 
 KG_PATH = Path(__file__).resolve().parents[3] / "kg/kg.json"
 
@@ -57,10 +57,10 @@ def calibrate_entropy(probabilities: np.ndarray, labels: np.ndarray,
 
 
 def model_config(*, smoke: bool, epochs: int, seed: int, device: str) -> dict:
-    return dict(classes=CLASSES, p_drop=0.3, img_size=224, mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225], T=20, smoke=smoke, epochs=epochs, seed=seed,
+    return dict(architecture=ARCHITECTURE, classes=CLASSES, p_drop=0.3, img_size=224,
+                T=20, smoke=smoke, epochs=epochs, seed=seed,
                 training_device=device, torch_version=str(torch.__version__),
-                torchvision_version=version("torchvision"))
+                torchvision_version=version("torchvision"), ultralytics_version=version("ultralytics"))
 
 
 def run_training(
@@ -94,7 +94,6 @@ def run_training(
         transforms.RandomHorizontalFlip(),
         transforms.ColorJitter(0.2, 0.2, 0.2),
         transforms.ToTensor(),
-        transforms.Normalize(cfg["mean"], cfg["std"]),
     ])
     eval_transform = transforms.Lambda(lambda image: preprocess(image, cfg).squeeze(0))
     loader = partial(DataLoader, batch_size=32)

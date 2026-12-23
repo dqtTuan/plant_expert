@@ -26,6 +26,8 @@ def answer_question(
     kg: dict | None,
     G: nx.MultiDiGraph | None,
     index: VectorIndex | None,
+    *,
+    recent_questions: tuple[str, ...] = (),
 ) -> dict:
     question = question.strip()
     if not question and disease_id is not None and kg is not None:
@@ -36,7 +38,7 @@ def answer_question(
         answer = "Xin chào!"
     else:
         try:
-            answer = ollama_generate(build_routing_prompt(question))
+            answer = ollama_generate(build_routing_prompt(question, recent_questions))
         except OllamaError:
             answer = "Chưa gọi được mô hình trên Ollama. Kiểm tra Ollama hoặc chọn Xem hướng xử lý để đọc dữ kiện từ đồ thị."
         if answer == RETRIEVAL_REQUEST:
