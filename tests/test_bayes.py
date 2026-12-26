@@ -83,3 +83,6 @@ def test_gated_requires_at_least_one_question_when_renorm_exceeds_conf():
     assert is_done(st) is False
     assert final(st)[2] is False
     assert next_question(st, L_10) is not None
+    st = answer(st, 0, "unknown", L_10)
+    assert not is_done(st)
+    assert not final(st)[2]

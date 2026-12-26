@@ -7,11 +7,11 @@ from PIL import Image
 from torch import nn
 
 from plant_expert.diagnosis.vision import (
-    build_model, diagnose, enable_mc_dropout, load, mc_predict, mutual_info,
-    predictive_entropy, preprocess,
+    ARCHITECTURE, IncompatibleCheckpointError, build_model, diagnose, enable_mc_dropout, load,
+    mc_predict, mutual_info, predictive_entropy, preprocess,
 )
 
-CFG = {"img_size": 32, "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225]}
+CFG = {"architecture": ARCHITECTURE, "img_size": 32}
 
 
 def tiny(C=4):
@@ -58,6 +58,30 @@ def test_build_model_output_shape():
         assert tuple(m(torch.zeros(1, 3, 64, 64)).shape) == (1, 10)
 
 
+def test_yolo_mc_predict_batches_logits_with_independent_dropout():
+    torch.manual_seed(0)
+    model = build_model(10)
+    images = torch.rand(2, 3, 64, 64)
+    with torch.no_grad():
+        # Give the untrained feature projection a nonzero signal for dropout.
+        model.features[-3].bn.bias.fill_(1)
+        expected = model.eval()(images).softmax(dim=-1).numpy()
+    model.classifier[0].p = 0
+    probs = mc_predict(model, images, T=5)
+    np.testing.assert_allclose(probs, np.broadcast_to(expected, (5, 2, 10)), rtol=1e-6)
+
+    model.classifier[0].p = 0.3
+    probs = mc_predict(model, images, T=5)
+    assert not np.array_equal(probs[0], probs[1])
+    assert all(not layer.training for layer in model.features.modules())
+
+
+def test_load_rejects_legacy_checkpoint(tmp_path):
+    (tmp_path / "config.json").write_text(json.dumps({"classes": ["healthy"]}))
+    with pytest.raises(IncompatibleCheckpointError, match=ARCHITECTURE):
+        load(tmp_path, device="cpu")
+
+
 def test_load_roundtrip(tmp_path):
     m = build_model(10, p_drop=0.3)
     torch.save(m.state_dict(), tmp_path / "model.pt")
@@ -66,5 +90,5 @@ def test_load_roundtrip(tmp_path):
     m2, cfg2 = load(str(tmp_path), device="cpu")
     out = diagnose(m2, cfg2, Image.new("RGB", (50, 50)))
     assert out["p_mean"].shape == (10,)
-    assert out["probs"].shape == (20, 10)
+    assert out["probs"].shape == (5, 10)
     assert out["H"] >= 0 and out["MI"] >= -1e-9

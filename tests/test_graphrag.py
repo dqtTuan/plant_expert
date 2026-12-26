@@ -9,7 +9,7 @@ import pytest
 from plant_expert.advice import graphrag, model_api
 from plant_expert.data.kg import build_graph
 from plant_expert.advice.graphrag import (
-    GeminiError, OllamaError, VectorIndex, advise, build_prompt, facts, subgraph,
+    OllamaError, VectorIndex, advise, build_prompt, facts, subgraph,
 )
 
 MINI = Path(__file__).parent / "fixtures" / "mini_kg.json"
@@ -85,32 +85,42 @@ def test_ollama_down_raises():
         graphrag.ollama_embed(["xin chào"], host="http://127.0.0.1:9")
 
 
-@pytest.mark.parametrize("parts", [
-    [{"text": "Suy nghĩ", "thought": True}, {"text": "Tư vấn từ Gemini"}],
-    [],
-])
-def test_advise_uses_gemini_by_default(kg, monkeypatch, parts):
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    response = {"candidates": [{"content": {"parts": parts}}]}
+@pytest.mark.parametrize("content", ["Tư vấn từ Qwen", ""])
+def test_advise_uses_ollama_by_default(kg, monkeypatch, content):
+    monkeypatch.delenv("OLLAMA_HOST", raising=False)
+    monkeypatch.delenv("OLLAMA_MODEL", raising=False)
+    response = {"message": {"content": content, "thinking": "Nội dung nội bộ"}}
     urlopen = Mock(return_value=BytesIO(json.dumps(response).encode("utf-8")))
     monkeypatch.setattr(model_api.urllib.request, "urlopen", urlopen)
 
     result = advise("Cách trị?", "Late_blight", kg, build_graph(kg), None)
 
     request = urlopen.call_args.args[0]
-    assert request.full_url == (
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
-    )
-    assert request.get_header("X-goog-api-key") == "test-key"
-    prompt = json.loads(request.data)["contents"][0]["parts"][0]["text"]
+    assert request.full_url == "http://127.0.0.1:11434/api/chat"
+    assert dict(request.header_items()) == {"Content-type": "application/json"}
+    payload = json.loads(request.data)
+    assert payload["model"] == "qwen3:4b-instruct-2507-q4_K_M"
+    assert payload["stream"] is False
+    prompt = payload["messages"][0]["content"]
     assert result["facts"] and result["passages"]
     assert all(item in prompt for item in ["Cách trị?", *result["facts"], *result["passages"]])
-    if parts:
+    if content:
         assert not result["fallback"]
-        assert result["answer"] == "Tư vấn từ Gemini"
+        assert result["answer"] == content
     else:
         assert result["fallback"]
         assert "Cảnh báo chống chỉ định" in result["answer"]
+
+
+def test_ollama_generation_accepts_local_model_and_host_override(monkeypatch):
+    monkeypatch.setenv("OLLAMA_HOST", "localhost:12345")
+    monkeypatch.setenv("OLLAMA_MODEL", "plant-qwen-adapter")
+    post = Mock(return_value={"message": {"content": "  Xin chào  "}})
+    monkeypatch.setattr(model_api, "_post_json", post)
+    assert model_api.ollama_generate("Chào") == "Xin chào"
+    url, payload = post.call_args.args
+    assert url == "http://localhost:12345/api/chat"
+    assert payload["model"] == "plant-qwen-adapter"
 
 
 def test_index_roundtrip(tmp_path):
@@ -140,7 +150,7 @@ def test_advise_offline_fallback(kg, tmp_path):
     G = build_graph(kg)
 
     def boom(_prompt: str) -> str:
-        raise GeminiError("offline")
+        raise OllamaError("offline")
 
     res = advise("Cách trị?", "Late_blight", kg, G, idx, generate=boom, embed=fake_embed)
     assert res["fallback"] is True

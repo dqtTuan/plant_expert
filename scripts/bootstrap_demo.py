@@ -6,7 +6,7 @@ from pathlib import Path
 import torch
 
 from plant_expert.data.kg import CLASSES
-from plant_expert.diagnosis.vision import build_model
+from plant_expert.diagnosis.vision import ARCHITECTURE, build_model
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,12 +19,11 @@ def generate_artifacts(art_dir: Path, tau: float = 1.55) -> None:
     model = build_model(len(CLASSES), p_drop=0.3, pretrained=False)
     torch.save(model.state_dict(), art_dir / "model.pt")
     cfg = {
+        "architecture": ARCHITECTURE,
         "classes": CLASSES,
         "tau": tau,
         "p_drop": 0.3,
         "img_size": 224,
-        "mean": [0.485, 0.456, 0.406],
-        "std": [0.229, 0.224, 0.225],
         "T": 20,
         "bootstrap": True,
     }
