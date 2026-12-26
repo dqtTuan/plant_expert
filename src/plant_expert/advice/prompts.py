@@ -4,7 +4,7 @@ RETRIEVAL_REQUEST = "TRUY_XUAT"
 
 
 def build_routing_prompt(question: str, recent_questions: tuple[str, ...] = ()) -> str:
-    """Answer a general question or request diagnosis context."""
+    """Answer a text question or ask for a description of the image."""
     history = ""
     if recent_questions:
         history = "Các câu hỏi gần đây, theo thứ tự:\n"
@@ -17,8 +17,8 @@ def build_routing_prompt(question: str, recent_questions: tuple[str, ...] = ()) 
         "Hỏi làm rõ khi có nhiều cây có thể là đối tượng của câu hỏi. "
         "Với câu hỏi về triệu chứng trên một cây khác, nêu khả năng và hỏi thêm dữ kiện cần thiết. "
         "Chỉ hướng dẫn dùng thuốc cụ thể khi có dữ kiện phù hợp với đúng cây và tình trạng.\n"
-        f"Chỉ trả về đúng chữ {RETRIEVAL_REQUEST} khi câu hỏi cần kết quả hoặc hướng xử lý "
-        "của chính ảnh lá cà chua trong bảng chẩn đoán. "
+        f"Chỉ trả về đúng chữ {RETRIEVAL_REQUEST} khi câu hỏi phụ thuộc vào nội dung ảnh "
+        "và người dùng chưa mô tả triệu chứng bằng văn bản. "
         f"Ví dụ: 'Cây trong ảnh này bị gì?' → {RETRIEVAL_REQUEST}. "
         "'Khoai tây trồng thế nào?' hoặc 'Còn tưới nước thì sao?' sau câu hỏi về khoai tây "
         "→ trả lời về khoai tây. 'Cà chua thường cần chăm sóc thế nào?' → trả lời kiến thức chung.\n\n"
