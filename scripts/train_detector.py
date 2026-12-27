@@ -107,7 +107,7 @@ def main():
         )
         if labels != prior and not extends_classes:
             raise ValueError("Detector class IDs must match the dataset or be its unchanged prefix.")
-    model = initial if fine_tuning else YOLO("yolo11n.yaml", task="detect").load(str(weights))
+    model = initial if fine_tuning else YOLO("yolo26s.yaml", task="detect").load(str(weights))
     warmup = {"warmup_epochs": 1.0, "warmup_bias_lr": args.learning_rate} if fine_tuning else {}
     augmentation = dict(mosaic=0.0, mixup=0.0, cutmix=0.0, copy_paste=0.0,
                         fliplr=0.5, flipud=0.0, degrees=0.0, translate=0.05,
@@ -181,7 +181,7 @@ def main():
         )
     (output / "evaluation.json").write_text(json.dumps(evaluation, indent=2) + "\n", encoding="utf-8")
     config = {
-        "architecture": "yolo11n",
+        "architecture": Path(getattr(detector.model, "yaml", {}).get("yaml_file") or "yolo26s.yaml").stem,
         "task": "detect",
         "classes": classes,
         "box_target": "One individually visible crop leaf blade or leaflet",
@@ -204,7 +204,7 @@ def main():
     }
     if background:
         config["background_removal"] = background["method"]
-    shutil.copyfile(best, output / "detector.pt")
+    shutil.copyfile(best, output / "best.pt")
     (output / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(evaluation[test_key]["metrics"], indent=2), flush=True)
 

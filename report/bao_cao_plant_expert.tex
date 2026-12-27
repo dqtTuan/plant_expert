@@ -1,0 +1,514 @@
+% !TEX program = xelatex
+\documentclass[a4paper]{article}
+
+\usepackage[fontsize=13pt]{scrextend}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+\usepackage[a4paper, left=3cm, right=2cm, top=2cm, bottom=2cm, headheight=15pt, footskip=20pt]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{tocloft}
+\usepackage[hidelinks, hypertexnames=false, pdfencoding=auto, unicode]{hyperref}
+
+% --- Mau sac hoc thuat ---
+\definecolor{forest}{HTML}{1B6B4F}
+\definecolor{forestlight}{HTML}{EBF5F0}
+\definecolor{slate}{HTML}{2B6CB0}
+\definecolor{slatelight}{HTML}{EBF4FF}
+\definecolor{amberdark}{HTML}{B45309}
+\definecolor{amberlight}{HTML}{FEF3C7}
+\definecolor{ink}{HTML}{1A202C}
+\definecolor{muted}{HTML}{4A5568}
+\definecolor{bordergray}{HTML}{CBD5E0}
+
+% --- Khong ngat tu giua am tiet tieng Viet ---
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\sloppy
+
+% --- Nhan tieng Viet tuong minh ---
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+
+% --- Gian dong va doan van ---
+\setstretch{1.09}
+\setlength{\parindent}{0.8cm}
+\setlength{\parskip}{1.2pt}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{4pt plus 2pt minus 2pt}
+\setlength{\floatsep}{4pt plus 2pt minus 2pt}
+
+% --- Dinh dang tieu de ---
+\titleformat{\section}
+  {\normalfont\fontsize{13.5pt}{16pt}\bfseries\color{forest}}
+  {\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{4pt}{2.5pt}
+
+\titleformat{\subsection}
+  {\normalfont\fontsize{13pt}{15pt}\bfseries\color{ink}}
+  {\thesubsection.}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{4pt}{1.5pt}
+
+% --- Dinh dang caption ---
+\captionsetup{
+  font={footnotesize},
+  labelfont={bf, color=forest},
+  labelsep=colon,
+  skip=2.5pt
+}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+
+% --- Danh sach gon ---
+\setlist[itemize]{leftmargin=1.0cm, topsep=1.5pt, itemsep=1pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=1.0cm, topsep=1.5pt, itemsep=1pt, parsep=0pt}
+
+% --- Cau hinh muc luc gon de vua dung 1 trang i ---
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\fontsize{15pt}{18pt}\bfseries\color{forest}}
+\renewcommand{\cftaftertoctitle}{\hfill\vspace{2pt}}
+\renewcommand{\cftloftitlefont}{\normalfont\fontsize{12.5pt}{15pt}\bfseries\color{forest}}
+\renewcommand{\cftlottitlefont}{\normalfont\fontsize{12.5pt}{15pt}\bfseries\color{forest}}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{6pt}
+\setlength{\cftbeforelottitleskip}{6pt}
+\setlength{\cftafterlottitleskip}{3pt}
+\setlength{\cftbeforeloftitleskip}{6pt}
+\setlength{\cftafterloftitleskip}{3pt}
+\setlength{\cftbeforesecskip}{2pt}
+\setlength{\cftbeforesubsecskip}{0.5pt}
+\setlength{\cftbeforefigskip}{1.5pt}
+\setlength{\cftbeforetabskip}{1.5pt}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftfigpresnum}{Hình }
+\setlength{\cftfignumwidth}{1.7cm}
+\renewcommand{\cfttabpresnum}{Bảng }
+\setlength{\cfttabnumwidth}{1.7cm}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{9.5pt}{11pt}\selectfont\textit{\color{muted}Báo cáo đồ án: Hệ thống Trợ lý cây trồng (Plant Expert)}}
+\fancyhead[R]{\fontsize{9.5pt}{11pt}\selectfont\textit{\color{muted}\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{bordergray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\fontsize{10.5pt}{12pt}\selectfont\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% --- Cot bang ---
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ============================================================================
+% TRANG BIA (TRANG PDF 1 - KHONG DANH SO)
+% ============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=1.6pt, color=forest]
+    ([xshift=2.2cm, yshift=-1.7cm]current page.north west)
+    rectangle
+    ([xshift=-1.7cm, yshift=1.7cm]current page.south east);
+  \draw[line width=0.6pt, color=forest]
+    ([xshift=2.38cm, yshift=-1.88cm]current page.north west)
+    rectangle
+    ([xshift=-1.88cm, yshift=1.88cm]current page.south east);
+\end{tikzpicture}
+
+\centering
+\vspace*{0.9cm}
+{\fontsize{13pt}{16pt}\bfseries {[}TÊN TRƯỜNG ĐẠI HỌC{]}\\[2pt]
+{[}TÊN KHOA / VIỆN{]}}\\[0.35cm]
+{\color{forest}\rule{5.5cm}{1.0pt}}
+
+\vspace{2.3cm}
+{\fontsize{15pt}{19pt}\bfseries\color{forest} BÁO CÁO ĐỒ ÁN MÔN HỌC}
+
+\vspace{1.2cm}
+{\fontsize{13pt}{16pt}\bfseries ĐỀ TÀI:}
+
+\vspace{0.5cm}
+\begin{minipage}{0.94\textwidth}
+\centering
+\setstretch{1.35}
+{\fontsize{15.5pt}{22pt}\bfseries\color{ink}
+XÂY DỰNG HỆ THỐNG TRỢ LÝ CHẨN ĐOÁN\\
+VÀ TƯ VẤN BỆNH CÂY TRỒNG DỰA TRÊN\\
+THỊ GIÁC MÁY TÍNH, ĐỒ THỊ TRI THỨC\\
+VÀ MÔ HÌNH NGÔN NGỮ LỚN}
+\end{minipage}
+
+\vspace{1.7cm}
+{\color{forest}\rule{4cm}{0.6pt}}
+
+\vspace{1.7cm}
+\begin{minipage}{0.92\textwidth}
+\setstretch{1.45}
+\fontsize{13pt}{17pt}\selectfont
+\begin{tabular}{@{}L{5.6cm}L{8.0cm}@{}}
+\textbf{Giảng viên hướng dẫn:} & [Học hàm, học vị, Họ và tên GVHD] \\[4pt]
+\textbf{Sinh viên thực hiện:} & [Họ và tên sinh viên] \\[4pt]
+\textbf{Mã số sinh viên:} & [MSSV] \\[4pt]
+\textbf{Lớp / Khóa:} & [Tên lớp / Khóa học] \\[4pt]
+\textbf{Hệ thống / Mã nguồn:} & Plant Expert (Trợ lý cây trồng) \\
+\end{tabular}
+\end{minipage}
+
+\vfill
+{\fontsize{13pt}{16pt}\bfseries Hà Nội, năm 2026}
+\vspace{0.7cm}
+\end{titlepage}
+
+% ============================================================================
+% MUC LUC (TRANG PDF 2 - DANH SO i)
+% ============================================================================
+\clearpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+\thispagestyle{plain}
+
+{\fontsize{11.5pt}{14pt}\selectfont\setstretch{1.08}
+\tableofcontents
+\vspace{0.35cm}
+\noindent{\color{bordergray}\rule{\textwidth}{0.5pt}}
+\listoftables
+\vspace{0.25cm}
+\noindent{\color{bordergray}\rule{\textwidth}{0.5pt}}
+\listoffigures
+}
+
+% ============================================================================
+% NOI DUNG CHINH - DUNG 6 TRANG (TRANG 1 - 6)
+% ============================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ---------------------- TRANG 1 ----------------------
+\section{Đặt vấn đề và tổng quan hệ thống}
+
+\subsection{Bối cảnh và mục tiêu đề tài}
+
+Sâu bệnh hại lá gây suy giảm trực tiếp năng suất nông sản tại Việt Nam. Trong thực tế, người trồng gặp hai khó khăn lớn: (i) khó phân biệt các bệnh có triệu chứng gần giống nhau trên lá như đốm vòng sớm, mốc sương, đốm lá Septoria hay đốm vi khuẩn; và (ii) khó tra cứu nhanh phác đồ xử lý an toàn, đúng hoạt chất hợp pháp và cảnh báo chống chỉ định theo quy định hiện hành.
+
+Các mô hình phân loại ảnh đơn lẻ chỉ trả về nhãn bệnh mà thiếu giải thích và hướng dẫn phòng trừ. Ngược lại, các mô hình ngôn ngữ lớn (LLM) chạy độc lập dễ phát sinh ảo giác (\textit{hallucination}), tự suy diễn tên thuốc, liều lượng hoặc bỏ sót cảnh báo như cấm pha chung thuốc tính kiềm hay thời gian cách ly (PHI). Đề tài xây dựng hệ thống \textbf{Plant Expert} (Trợ lý cây trồng) chạy cục bộ với bốn mục tiêu:
+\begin{itemize}
+  \item \textbf{Nhận diện bệnh lá hai giai đoạn:} kết hợp phát hiện lá (\texttt{YOLO26s}) và phân loại bệnh (\texttt{YOLO26s-cls}) cho 38 lớp trên 14 loại cây trồng.
+  \item \textbf{Tư vấn có căn cứ qua GraphRAG:} hợp nhất truy xuất vector từ 57 tài liệu kỹ thuật với đồ thị tri thức (Neo4j AuraDB) và đồ thị cà chua chuẩn \textbf{Thông tư 25/2024/TT-BNNPTNT}.
+  \item \textbf{Tinh chỉnh LLM tiếng Việt cục bộ:} áp dụng QLoRA trên \texttt{Qwen3-4B-Instruct-2507}, lượng tử hóa sang \texttt{GGUF Q4\_K\_M} phục vụ qua Ollama.
+  \item \textbf{Tích hợp và kiểm thử:} ứng dụng Streamlit hai cột, nối ngữ cảnh ảnh sang hội thoại, lưu SQLite và kiểm thử tự động \texttt{pytest}.
+\end{itemize}
+
+\subsection{Kiến trúc tổng thể hệ thống Plant Expert}
+
+Hệ thống hoạt động theo đường ống đa phương thức gồm bốn khối (Hình~\ref{fig:arch}). Khi người dùng tải ảnh lá lên giao diện Streamlit (\texttt{app.py}), khối thị giác khoanh vùng phiến lá, phân loại nhãn cây và bệnh, ưu tiên vùng lá bệnh rồi truyền ngữ cảnh sang hộp thoại. Bộ truy xuất lai (Hybrid GraphRAG) kết hợp câu hỏi, lịch sử hội thoại và nhãn ảnh để lấy đoạn tài liệu liên quan nhất cùng bộ ba tri thức đồ thị (hoạt chất, biện pháp, cảnh báo). Mô hình \texttt{plant-qwen} trên Ollama tổng hợp câu trả lời tiếng Việt kèm mã trích dẫn \texttt{[E01]}, \texttt{[E02]}. Khi Neo4j hoặc LLM mất kết nối, hệ thống tự chuyển sang kho cục bộ và xuất phác đồ trực tiếp từ đồ thị tri thức.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.97\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.95cm,
+  box/.style={
+    rectangle, rounded corners=3.5pt, draw=forest, line width=0.8pt,
+    fill=forestlight, text width=2.85cm, minimum height=1.32cm,
+    align=center, font=\fontsize{8.2pt}{9.8pt}\selectfont
+  },
+  subbox/.style={
+    rectangle, rounded corners=3pt, draw=slate, line width=0.7pt,
+    fill=slatelight, text width=2.85cm, minimum height=0.80cm,
+    align=center, font=\fontsize{7.8pt}{9.4pt}\selectfont
+  },
+  storebox/.style={
+    rectangle, rounded corners=3pt, draw=amberdark, line width=0.7pt,
+    fill=amberlight, text width=2.85cm, minimum height=0.80cm,
+    align=center, font=\fontsize{7.8pt}{9.4pt}\selectfont
+  },
+  uibox/.style={
+    rectangle, rounded corners=3.5pt, draw=ink, line width=0.85pt,
+    fill=white, text width=2.85cm, minimum height=1.32cm,
+    align=center, font=\fontsize{8.2pt}{9.8pt}\selectfont
+  },
+  arr/.style={-{Stealth[length=2.2mm, width=1.6mm]}, line width=0.85pt, color=ink!80},
+  darr/.style={-{Stealth[length=2.0mm, width=1.5mm]}, line width=0.7pt, dashed, color=muted}
+]
+\node[uibox] (in) {\textbf{1. Đầu vào}\\Ảnh lá (JPEG/PNG)\\Câu hỏi tiếng Việt\\Bộ lọc cây trồng};
+\node[box, right=of in] (vis) {\textbf{2. Thị giác máy tính}\\Giai đoạn 1: YOLO26s\\Giai đoạn 2: YOLO26s-cls\\(38 lớp, 14 cây)};
+\node[box, right=of vis] (rag) {\textbf{3. Truy xuất GraphRAG}\\Vector (\texttt{bge-m3})\\+ Subgraph 2 bước\\+ Hậu kiểm \texttt{[E0x]}};
+\node[box, right=of rag] (llm) {\textbf{4. Sinh tư vấn}\\Qwen3-4B QLoRA\\(\texttt{GGUF Q4\_K\_M})\\Chạy qua Ollama};
+
+\node[storebox, below=0.55cm of in] (sqlite) {\textbf{Lịch sử hội thoại}\\SQLite\\{\fontsize{6.7pt}{8pt}\selectfont(\texttt{chat\_history.sqlite3})}};
+\node[subbox, below=0.55cm of vis] (pdf) {\textbf{Kho 57 tài liệu PDF}\\6.848 đoạn văn bản\\Vector $6.848\times 1.024$};
+\node[subbox, below=0.55cm of rag] (kg) {\textbf{Đồ thị tri thức 2 tầng}\\Neo4j (1.896 thực thể)\\Tomato KG (TT 25/2024)};
+\node[uibox, below=0.55cm of llm, minimum height=0.80cm, fill=forestlight] (out) {\textbf{Đầu ra Streamlit}\\Khung lá + Phác đồ\\Cảnh báo + Nguồn trích};
+
+\draw[arr] (in) -- (vis);
+\draw[arr] (vis) -- node[above=2pt, font=\fontsize{6.9pt}{8pt}\selectfont, fill=forestlight!40, inner sep=1pt]{nhãn bệnh} (rag);
+\draw[arr] (rag) -- node[above=2pt, font=\fontsize{6.9pt}{8pt}\selectfont, fill=forestlight!40, inner sep=1pt]{ngữ cảnh} (llm);
+\draw[arr] (llm) -- (out);
+\draw[darr] (sqlite) -- (in);
+\draw[darr] (pdf.north) -- (rag.south west);
+\draw[darr] (kg.north) -- (rag.south);
+\draw[darr] (in.south east) to[out=-22, in=-158] (rag.south west);
+
+\begin{scope}[on background layer]
+  \node[fit=(vis)(rag)(llm), draw=forest!45, dashed, rounded corners=5pt, inner sep=5pt, fill=forestlight!25,
+        label={[font=\fontsize{7.8pt}{9pt}\selectfont\color{forest}, yshift=-1pt]above:Lõi xử lý AI (Plant Expert Core)}] {};
+\end{scope}
+\end{tikzpicture}%
+}
+\caption{Kiến trúc tổng thể hệ thống trợ lý chẩn đoán và tư vấn bệnh cây trồng Plant Expert.}
+\label{fig:arch}
+\end{figure}
+
+% ---------------------- TRANG 2 ----------------------
+\clearpage
+\section{Dữ liệu và khối thị giác máy tính}
+
+\subsection{Tập dữ liệu phát hiện và phân loại bệnh lá}
+
+Hệ thống tách riêng hai bộ dữ liệu cho bài toán định vị lá và phân loại bệnh:
+
+\textbf{Phát hiện lá (\texttt{detectdataset}):} gồm nhãn khung giới hạn (\textit{bounding box}) cho 29 lớp cấu hình lá khỏe và lá bệnh. Dữ liệu chia thành \textbf{2.017 ảnh train}, \textbf{250 ảnh val} (884 đối tượng) và \textbf{249 ảnh test} (867 đối tượng trên 28/29 lớp có mặt trong tập test). Không có ảnh lỗi hoặc ảnh nền rỗng.
+
+\textbf{Phân loại bệnh lá (\texttt{plant\_diseases\_resplit}):} gồm \textbf{38 lớp} trên \textbf{14 loại cây trồng} (táo, việt quất, anh đào, ngô, nho, cam, đào, ớt chuông, khoai tây, mâm xôi, đậu tương, bí, dâu tây và cà chua), tổng cộng \textbf{87.867 ảnh}. Dữ liệu chia phân tầng \textbf{70\%/15\%/15\%}: \textbf{61.371 ảnh train}, \textbf{13.234 ảnh val} và \textbf{13.262 ảnh test}. Mọi biến thể tăng cường của cùng một ảnh gốc được gom theo \texttt{base\_id} và giữ nguyên trong một tập duy nhất; kiểm tra giao giữa các cặp tập (\textit{train}$\cap$\textit{val}, \textit{train}$\cap$\textit{test}, \textit{val}$\cap$\textit{test}) đều bằng \textbf{0}, đảm bảo không rò rỉ dữ liệu.
+
+\subsection{Đường ống nhận diện hai giai đoạn}
+
+Tại thời điểm suy luận (\texttt{src/plant\_expert/ui/detection.py}), hai mô hình chạy nối tiếp:
+\begin{enumerate}
+  \item \textbf{Giai đoạn 1 --- Phát hiện lá (\texttt{YOLO26s} Detect):} nạp checkpoint \texttt{best.pt} (120 lớp hợp nhất, 9.476.403 tham số, 20,8 GFLOPs) ở kích thước $640\times 640$, ngưỡng tin cậy \texttt{conf = 0,15} và \texttt{IoU = 0,70}. Các khung hợp lệ được cắt thành vùng ảnh con (ROI). Huấn luyện gốc trên GPU Tesla T4 dùng \texttt{batch = 8}, dừng sớm \texttt{patience = 10}, \texttt{mosaic = 1,0}, \texttt{AMP = True}, \texttt{seed = 42}.
+  \item \textbf{Giai đoạn 2 --- Phân loại vùng cắt (\texttt{YOLO26s-cls}):} đưa các ROI theo lô 16 qua mô hình phân loại (47 lớp hợp nhất, 5.482.806 tham số, 12,1 GFLOPs ở $224\times 224$) để dự đoán (\textit{Cây trồng, Tình trạng}). Mô hình huấn luyện 50 epochs với \texttt{AdamW}, \texttt{lr0 = 0,001}, \textit{cosine LR}, \texttt{batch = 64}, \texttt{randaugment} và phép xoay/lật lá. Bản \texttt{ONNX} (\texttt{classifier.onnx}, 21,98 MB) đã được xuất sẵn.
+  \item \textbf{Cơ chế dự phòng và ưu tiên:} nếu không có khung nào đạt điểm từ \textbf{30\%} trở lên, hệ thống tự phân loại toàn bộ ảnh gốc. Kết quả ưu tiên lá bệnh lên đầu, hiển thị tách biệt \textit{Độ tin cậy phân loại} và \textit{Điểm khung}, hỗ trợ lọc cây trực tiếp theo nhãn phân loại.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Cấu hình chính của hai mô hình thị giác máy tính trong hệ thống Plant Expert.}
+\label{tab:vision_cfg}
+\fontsize{10pt}{12.5pt}\selectfont
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}L{3.9cm}C{4.6cm}C{5.8cm}@{}}
+\toprule
+\textbf{Thông số} & \textbf{YOLO26s Detect} & \textbf{YOLO26s-cls} \\
+\midrule
+Tập dữ liệu & \texttt{detectdataset} (29 lớp) & \texttt{plant\_diseases\_resplit} (38 lớp) \\
+Train / Val / Test & 2.017 / 250 / 249 ảnh & 61.371 / 13.234 / 13.262 ảnh \\
+Kích thước đầu vào & $640 \times 640$ & $224 \times 224$ \\
+Tham số (fused) / GFLOPs & 9,48M / 20,8 GFLOPs & 5,48M / 12,1 GFLOPs \\
+Epoch tối đa / Thực chạy & 50 / 36 (dừng sớm) & 50 / 50 \\
+Batch / Optimizer / LR & 8 / Auto (SGD, 0,01) & 64 / AdamW (0,001, Cosine) \\
+Tăng cường dữ liệu chính & Mosaic 1,0; HSV; RandAugment & RandAugment; Xoay $30^\circ$; Lật H/V \\
+Phần cứng huấn luyện & 1$\times$ NVIDIA Tesla T4 & 1$\times$ NVIDIA Tesla T4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------- TRANG 3 ----------------------
+\clearpage
+\section{Hệ thống GraphRAG và tinh chỉnh mô hình ngôn ngữ lớn}
+
+\subsection{Kho tri thức đa nguồn và cơ chế truy xuất lai}
+
+Khối tư vấn áp dụng kiến trúc \textbf{Document GraphRAG} (\texttt{doc\_rag.py}), kết hợp tài liệu phi cấu trúc với đồ thị tri thức có cấu trúc nhằm giảm thiếu sót thông tin an toàn:
+\begin{itemize}
+  \item \textbf{Chỉ mục vector 57 tài liệu PDF:} thu thập từ Cục BVTV, VAAS, FAVRI, ACIAR, UC IPM, Purdue, UF/IFAS, K-State, UKY, Cornell, SDSU... Tách đoạn ngữ nghĩa (ngưỡng 0,55; 800 ký tự; chồng lấp 120) thu được \textbf{6.848 đoạn} trên 11 cây trồng (nho 1.510, cà chua 1.464, anh đào 896, khoai tây 764, ớt chuông 532, dâu tây 338, ngô 175, đào 140, táo 112, cam 100, bí đỏ 90) và nhóm chung (727), nhúng \texttt{bge-m3} thành ma trận $6.848\times 1.024$ (\texttt{float32}).
+  \item \textbf{Đồ thị tri thức hai tầng:}
+    (i) \textit{Đồ thị tự động} (\texttt{kg\_triples.jsonl}): gồm 1.044 bản ghi trích xuất 3.397 lượt nhắc (\textbf{1.896 thực thể duy nhất}) và \textbf{362 quan hệ} thuộc 6 loại (\texttt{AFFECTS}: 235, \texttt{HAS\_SYMPTOM}: 92, \texttt{CAUSED\_BY}: 19, \texttt{HAS\_WARNING}: 10, \texttt{TREATED\_BY}: 4, \texttt{HAS\_MEASURE}: 2), truy vấn 2 bước trên \textbf{Neo4j AuraDB}.
+    (ii) \textit{Đồ thị Cà chua biên soạn} (\texttt{kg/kg.json}): đối chiếu \textbf{Thông tư 25/2024/TT-BNNPTNT} (thay thế TT 09/2023), TCVN 9962:2013 và TCVN 12561:2018; gồm \textbf{10 lớp bệnh/khỏe}, \textbf{12 hoạt chất hợp pháp} (\textit{Mancozeb, Metalaxyl, Cymoxanil, Chlorothalonil, Azoxystrobin, Difenoconazole, Copper hydroxide, Kasugamycin, Abamectin, Pyridaben, Imidacloprid, Pymetrozine}), \textbf{6 quy tắc chống chỉ định} và \textbf{16 triệu chứng phụ} (ước lượng chuyên gia).
+  \item \textbf{Ràng buộc sinh và hậu kiểm ngôn ngữ:} prompt hệ thống buộc mô hình chỉ dựa trên ngữ cảnh truy xuất, không bịa thuốc/liều và gắn mã \texttt{[E01]}, \texttt{[E02]} ngay sau ý tương ứng. Hàm kiểm tra biểu thức chính quy (\texttt{\_has\_english\_prose}) phát hiện câu tiếng Anh còn sót và tự kích hoạt lượt dịch hậu kiểm về tiếng Việt, giữ nguyên tên khoa học và hoạt chất.
+\end{itemize}
+
+\subsection{Tinh chỉnh QLoRA và đóng gói phục vụ cục bộ}
+
+Mô hình nền \texttt{Qwen/Qwen3-4B-Instruct-2507} (4.038.983.168 tham số) được tinh chỉnh có giám sát bằng \textbf{QLoRA} (\texttt{train-lora-llm.ipynb}) để cải thiện tuân thủ trích dẫn và văn phong tiếng Việt khi chạy cục bộ:
+
+\textbf{Dữ liệu tinh chỉnh:} từ kho tổng hợp \texttt{all\_qa\_with\_meta.jsonl} (11.662 mẫu QA), nhóm chọn \textbf{2.000 mẫu train} và \textbf{932 mẫu validation} dạng hội thoại đa lượt. Bộ \texttt{advisor\_sft} (460 mẫu: 368 train / 92 valid trên 10 lớp cà chua) cũng được kiểm tra tự động: 0 lỗi mã trích dẫn, không rò rỉ \texttt{group\_id} giữa hai tập và độ tương đồng Jaccard so với 30 câu kiểm thử \texttt{exp3\_questions.json} đều dưới 0,55.
+
+\textbf{Cấu hình QLoRA và xuất GGUF:} lượng tử hóa nền \textbf{4-bit NF4} kép (\textit{double quantization}), tính toán \texttt{FP16} trên \textbf{2$\times$GPU Tesla T4 (DDP)}. LoRA gắn vào toàn bộ lớp tuyến tính (\texttt{all-linear}) với $r = 8$, $\alpha = 16$, \texttt{dropout = 0,05} cho \textbf{16.515.072 tham số huấn luyện (0,4089\%)}. Thiết lập \texttt{completion\_only\_loss = True}, \texttt{MAX\_LENGTH = 2.900}, \texttt{lr = 1e-4}, \texttt{batch = 1/GPU}, \texttt{grad\_accum = 4} trong \textbf{5 epochs} (15.287 giây $\approx$ 4,25 giờ). Sau khi gộp 398 tensor, mô hình được lượng tử hóa sang \textbf{GGUF Q4\_K\_M} trong 85,6 giây, tạo tệp \texttt{plant-qwen-q4\_k\_m.gguf} (\textbf{2,50 GB} / 2,33 GiB) nạp vào Ollama qua \texttt{Modelfile.plant-qwen}.
+
+% ---------------------- TRANG 4 ----------------------
+\clearpage
+\section{Kết quả thực nghiệm và đánh giá hệ thống}
+
+\subsection{Đánh giá khối thị giác máy tính}
+
+Bảng~\ref{tab:vision_res} và Hình~\ref{fig:vision_train} tổng hợp hiệu năng của hai mô hình thị giác trên tập kiểm định và tập kiểm thử độc lập.
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả đánh giá \texttt{YOLO26s} Detect và \texttt{YOLO26s-cls} trên tập Val và Test.}
+\label{tab:vision_res}
+\fontsize{9.6pt}{12pt}\selectfont
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}L{4.5cm}C{1.8cm}C{1.6cm}C{1.7cm}C{2.0cm}C{2.5cm}@{}}
+\toprule
+\textbf{Mô hình / Tập dữ liệu} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@50} & \textbf{mAP@50-95} & \textbf{Tốc độ (T4)} \\
+\midrule
+YOLO26s Detect (Val, 250 ảnh) & 56,4\% & 63,0\% & 64,8\% & 44,9\% & --- \\
+YOLO26s Detect (Test, 249 ảnh) & 57,7\% & 52,2\% & 56,3\% & 39,7\% & 11,95 ms/ảnh* \\
+\midrule
+\textbf{Mô hình phân loại} & \textbf{Macro-P} & \textbf{Macro-R} & \textbf{Macro-F1} & \textbf{Top-1 Acc} & \textbf{Top-5 Acc} \\
+\midrule
+YOLO26s-cls (Test, 13.262 ảnh) & 99,81\% & 99,80\% & 99,80\% & \textbf{99,80\%} & \textbf{99,99\%} \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize\textit{*Tổng thời gian mỗi ảnh Test: tiền xử lý 1,02 ms + suy luận 11,95 ms + hậu xử lý 0,86 ms = 13,82 ms/ảnh. Bootstrap 95\% CI (1.000 vòng) của Top-1 Accuracy trên YOLO26s-cls: [99,73\%; 99,87\%].}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig_vision_training.pdf}
+\caption{Diễn biến huấn luyện: (a) mAP của \texttt{YOLO26s} Detect (dừng sớm epoch 36, tốt nhất epoch 26); (b) Loss và Top-1 Accuracy của \texttt{YOLO26s-cls} trong 50 epochs.}
+\label{fig:vision_train}
+\end{figure}
+
+Mô hình \texttt{YOLO26s} Detect đạt đỉnh trên tập Val tại epoch 26 (\texttt{mAP@50 = 64,7\%}, \texttt{mAP@50-95 = 44,9\%}; đánh giá lại \texttt{best.pt} đạt \texttt{64,8\%}) và dừng sớm ở epoch 36. Trên tập Test (249 ảnh, 867 đối tượng), \texttt{mAP@50} đạt \textbf{56,3\%} với sự phân hóa rõ theo số lượng mẫu và độ tương phản triệu chứng:
+\begin{itemize}
+  \item \textbf{Nhóm lớp cao nhất:} \textit{Apple leaf} (\texttt{98,7\%}, 17 mẫu), \textit{grape leaf} (\texttt{91,3\%}, 47 mẫu), \textit{Strawberry leaf} (\texttt{88,5\%}, 57 mẫu), \textit{Corn rust leaf} (\texttt{88,1\%}, 9 mẫu) và \textit{Cherry leaf} (\texttt{85,8\%}, 27 mẫu).
+  \item \textbf{Nhóm lớp khó / ít mẫu:} \textit{Tomato leaf mosaic virus} (\texttt{19,2\%}, 19 mẫu), \textit{Potato leaf early blight} (\texttt{25,2\%}, 34 mẫu), \textit{Tomato leaf bacterial spot} (\texttt{26,8\%}, 22 mẫu), \textit{Potato leaf} (\texttt{12,5\%}, 1 mẫu) và \textit{Corn Gray leaf spot} (\texttt{0,0\%}, 1 mẫu).
+\end{itemize}
+
+Thực tế này khẳng định lợi thế của kiến trúc hai giai đoạn: \texttt{YOLO26s} định vị nhanh phiến lá ($\approx$72 FPS trên T4), còn tầng \texttt{YOLO26s-cls} chuyên biệt đảm nhiệm phân loại 38 lớp với Top-1 đạt \textbf{99,80\%} và Macro-F1 đạt \textbf{99,80\%}; ngay cả lớp thấp nhất (\textit{Corn: Cercospora/Gray leaf spot}) vẫn đạt F1 = \textbf{99,19\%}. Tốc độ hội tụ nhanh của bộ phân loại (vượt 99\% Top-1 ngay từ epoch 7 và ổn định quanh 99,8\%) đồng thời xác nhận tính sạch và không rò rỉ của cách chia dữ liệu theo \texttt{base\_id}.
+
+% ---------------------- TRANG 5 ----------------------
+\clearpage
+\subsection{Đánh giá tinh chỉnh QLoRA và thực nghiệm GraphRAG}
+
+Quá trình huấn luyện QLoRA hội tụ đều (Bảng~\ref{tab:qlora_res} và Hình~\ref{fig:llm_rag}a): \texttt{eval\_loss} giảm từ \textbf{0,4104} (epoch 1) xuống thấp nhất \textbf{0,2262} (epoch 4) và duy trì \textbf{0,2270} ở epoch 5, trong khi độ chính xác token tăng từ \textbf{89,89\%} lên \textbf{95,12\%} (\texttt{train\_loss} trung bình toàn chu kỳ đạt \textbf{0,1957}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tiến trình QLoRA (\texttt{Qwen3-4B}) qua 5 epochs và đối chứng 3 chế độ RAG ($n = 30$).}
+\label{tab:qlora_res}
+\fontsize{9.5pt}{11.8pt}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}[t]{@{}C{1.05cm}C{1.45cm}C{1.65cm}C{1.45cm}@{}}
+\toprule
+\multicolumn{4}{c}{\textbf{(a) Kết quả kiểm định QLoRA (932 mẫu)}} \\
+\midrule
+\textbf{Ep.} & \textbf{Eval Loss} & \textbf{Tok. Acc.} & \textbf{Entropy} \\
+\midrule
+1 & 0,4104 & 89,89\% & 0,8249 \\
+2 & 0,3011 & 92,57\% & 0,7108 \\
+3 & 0,2527 & 93,93\% & 0,6071 \\
+4 & \textbf{0,2262} & 94,89\% & 0,5259 \\
+5 & 0,2270 & \textbf{95,12\%} & 0,4865 \\
+\bottomrule
+\end{tabular}
+\hfill
+\begin{tabular}[t]{@{}L{2.85cm}C{1.75cm}C{1.75cm}C{1.85cm}@{}}
+\toprule
+\multicolumn{4}{c}{\textbf{(b) Đối chứng 3 chế độ (\texttt{exp3\_summary.csv})}} \\
+\midrule
+\textbf{Chế độ} & \textbf{Faith. ($\uparrow$)} & \textbf{Contra ($\uparrow$)} & \textbf{Halluc. ($\downarrow$)} \\
+\midrule
+LLM thuần & 100,0\% & 20,0\% & \textbf{0,0\%} \\
+Naive RAG & 100,0\% & 56,7\% & 23,3\% \\
+\textbf{GraphRAG} & \textbf{100,0\%} & \textbf{100,0\%} & 16,7\% \\
+\multicolumn{4}{@{}L{8.4cm}@{}}{\footnotesize\textit{Ghi chú: 30/30 câu kiểm thử đều có yêu cầu cảnh báo chống chỉ định; \texttt{Faith.} = Faithfulness, \texttt{Contra} = Contra-hit, \texttt{Halluc.} = Hallucination.}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig_llm_graphrag.pdf}
+\caption{Đánh giá khối ngôn ngữ và tri thức: (a) hội tụ QLoRA trên tập kiểm định; (b) so sánh 3 chế độ tư vấn trên 30 câu hỏi kiểm thử có cảnh báo chống chỉ định.}
+\label{fig:llm_rag}
+\end{figure}
+
+Trên bộ \textbf{30 câu hỏi kiểm thử} (\texttt{exp3\_questions.json}, Bảng~\ref{tab:qlora_res}b và Hình~\ref{fig:llm_rag}b), cả ba chế độ đều đạt \texttt{Faithfulness = 100,0\%}, song độ an toàn khác biệt mạnh: \textit{LLM thuần} chỉ nêu đúng \textbf{20,0\%} cảnh báo (không bịa hoạt chất mới vì trả lời chung chung); \textit{Naive RAG} nâng cảnh báo lên \textbf{56,7\%} nhưng tỷ lệ ảo giác hoạt chất tăng lên \textbf{23,3\%}. Nhờ đồ thị con có cấu trúc từ \texttt{kg/kg.json}, \textbf{GraphRAG} đạt tuyệt đối \textbf{100,0\% Contra-hit} (+43,3 điểm phần trăm so với Naive RAG, +80,0 so với LLM thuần) và giảm ảo giác xuống còn \textbf{16,7\%}.
+
+Đánh giá bổ sung trên kho 57 tài liệu PDF qua Neo4j AuraDB (\texttt{eval\_report.csv}, 5 câu hỏi đại diện cho cam, bí đỏ, cà chua, khoai tây, nho) ghi nhận độ tương đồng Top-1 trung bình \textbf{0,8498}; độ trễ trung bình \textbf{1,78 s} (\textit{Hybrid}) và \textbf{3,04 s} (\textit{Vector}). Với các câu hỏi ngoài phạm vi tài liệu, hệ thống chủ động từ chối suy diễn thay vì tự bịa phác đồ.
+
+\subsection{Triển khai ứng dụng và kiểm thử tự động}
+
+Giao diện Streamlit hai cột (\texttt{app.py}) hiển thị trạng thái bốn nguồn tri thức (YOLO, kho PDF, Tomato KG, Neo4j), chọn chế độ \textit{Hybrid/Vector}, lọc cây trồng, thanh trượt \texttt{top\_k} và lưu hội thoại bền vững trong \texttt{data/chat\_history.sqlite3}. Bộ kiểm thử tự động \texttt{pytest} đạt \textbf{60/60 bài kiểm thử} (6,94 giây), bao quát truy xuất, ánh xạ nhãn cây, dự phòng ngoại tuyến và toàn vẹn pipeline.
+
+% ---------------------- TRANG 6 ----------------------
+\clearpage
+\section{Thảo luận, hạn chế và kết luận}
+
+\subsection{Thảo luận và các hạn chế hiện tại}
+
+Mặc dù hệ thống Plant Expert đã hoàn thiện đường ống khép kín từ ảnh lá đến tư vấn có trích dẫn, thực nghiệm cũng bộc lộ bốn hạn chế cần thẳng thắn ghi nhận:
+\begin{itemize}
+  \item \textbf{Chênh lệch miền ảnh (\textit{domain gap}):} mô hình \texttt{YOLO26s-cls} đạt Top-1 99,80\% trên bộ ảnh phòng thí nghiệm đồng nhất. Trên ảnh đồng ruộng có ánh sáng gắt, lá chồng lấp, bụi bẩn hay bóng râm, hiệu năng thực tế có thể giảm nếu thiếu dữ liệu thực địa để tinh chỉnh bổ sung.
+  \item \textbf{Mất cân bằng lớp ở bộ phát hiện lá:} một số lớp trong \texttt{detectdataset} có rất ít mẫu test (như \textit{Corn Gray leaf spot} và \textit{Potato leaf} chỉ có 1 đối tượng), kéo \texttt{mAP@50} trung bình xuống 56,3\% dù các lớp đủ mẫu đạt 85\%--98,7\%.
+  \item \textbf{Độ phủ đồ thị tri thức chưa đồng đều:} đồ thị biên soạn theo Thông tư 25/2024 (\texttt{kg/kg.json}) mới bao phủ sâu \textbf{10 lớp cà chua}, trong khi kho 57 PDF đã mở rộng 11 cây trồng. Đồ thị tự động \texttt{kg\_triples.jsonl} mới có 4 quan hệ \texttt{TREATED\_BY} và 10 quan hệ \texttt{HAS\_WARNING} (nên trong lượt thử 5 câu đa cây trên Neo4j, số \textit{graph facts} trả về còn bằng 0).
+  \item \textbf{Tỷ lệ ảo giác hoạt chất còn 16,7\%:} dù giảm rõ rệt so với Naive RAG (23,3\%), việc vẫn lọt hoạt chất ngoài tập hỗ trợ cho thấy riêng ràng buộc prompt là chưa đủ, cần thêm bộ lọc hậu kiểm tất định.
+\end{itemize}
+
+\subsection{Kết luận và hướng phát triển}
+
+Đề tài đã xây dựng và đánh giá thành công hệ thống \textbf{Plant Expert} hoạt động cục bộ, kết hợp thị giác máy tính hai giai đoạn, đồ thị tri thức chuẩn pháp quy Việt Nam và LLM tiếng Việt tinh chỉnh. Ba kết quả nổi bật gồm:
+\begin{enumerate}
+  \item Đường ống nhận diện hai giai đoạn \texttt{YOLO26s} Detect (\texttt{mAP@50 = 64,8\%} Val, \texttt{56,3\%} Test; 11,95 ms/ảnh trên T4) kết hợp \texttt{YOLO26s-cls} (\textbf{Top-1 = 99,80\%}, \textbf{Macro-F1 = 99,80\%} trên 13.262 ảnh test không rò rỉ dữ liệu).
+  \item Kho tri thức lai gồm \textbf{6.848 đoạn văn bản} từ 57 tài liệu PDF (\texttt{bge-m3}, 1.024 chiều), đồ thị Neo4j (1.896 thực thể) và Tomato KG theo \textbf{Thông tư 25/2024/TT-BNNPTNT}. Thực nghiệm khẳng định GraphRAG đạt \textbf{100\% Contra-hit} và giảm ảo giác từ 23,3\% xuống \textbf{16,7\%}.
+  \item Mô hình \texttt{Qwen3-4B-Instruct-2507} tinh chỉnh QLoRA (0,41\% tham số huấn luyện, \texttt{eval\_loss = 0,2262}, \texttt{token accuracy = 95,12\%}), lượng tử hóa \texttt{GGUF Q4\_K\_M} (2,50 GB), tích hợp Streamlit cùng \textbf{60/60 bài test tự động đạt}.
+\end{enumerate}
+
+\textbf{Hướng phát triển:} (i) bổ sung ảnh đồng ruộng cân bằng nhãn khung cho ngô, khoai tây và cà chua; (ii) nâng cấp pipeline trích xuất thực thể tự động và mở rộng đồ thị chuẩn Thông tư 25/2024 cho đa cây trồng; (iii) thêm tầng hậu kiểm tất định đối chiếu danh mục hoạt chất hợp pháp trước khi trả lời; và (iv) đóng gói \texttt{ONNX} kết hợp LLM lượng tử hóa để triển khai trên thiết bị biên và điện thoại thông minh cho nông dân.
+
+% ============================================================================
+% TAI LIEU THAM KHAO (TRANG RIENG - KHONG TINH VAO 6 TRANG NOI DUNG)
+% ============================================================================
+\clearpage
+\thispagestyle{empty}
+{\fontsize{11.5pt}{14pt}\selectfont\setstretch{1.1}\raggedright
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+
+\bibitem{tt25} Bộ Nông nghiệp và Phát triển nông thôn (2024), \textit{Thông tư số 25/2024/TT-BNNPTNT: Danh mục thuốc BVTV được phép và cấm sử dụng tại Việt Nam}, Cục Bảo vệ thực vật (\url{https://www.ppd.gov.vn}).
+
+\bibitem{tcvn9962} Tiêu chuẩn Quốc gia \textbf{TCVN 9962:2013} (2013), \textit{Hạt giống rau họ cà -- Yêu cầu kỹ thuật}, Viện Nghiên cứu Rau quả (FAVRI).
+
+\bibitem{tcvn12561} Tiêu chuẩn Quốc gia \textbf{TCVN 12561:2018} (2018), \textit{Thuốc bảo vệ thực vật -- Khảo nghiệm hiệu lực sinh học trên đồng ruộng}, Cục Bảo vệ thực vật.
+
+\bibitem{vaas_ipm} Viện Khoa học Nông nghiệp Việt Nam (VAAS), FAVRI \& Trung tâm Khuyến nông Quốc gia, \textit{Quy trình kỹ thuật IPM trên cà chua, khoai tây, bí đỏ và cây có múi}.
+
+\bibitem{aciar} ACIAR \& Cục Bảo vệ thực vật, \textit{Cẩm nang chẩn đoán bệnh cây trồng phổ biến tại Việt Nam}.
+
+\bibitem{ucipm} UC IPM, Purdue Extension \& UF/IFAS Extension, \textit{Crop Disease Management Guidelines} (Tomato, Potato, Grape, Cherry, Pepper, Citrus, Squash).
+
+\bibitem{plantvillage} Hughes, D. P., \& Salathé, M. (2015), ``An open access repository of images on plant health to enable mobile disease diagnostics,'' \textit{arXiv:1511.08060}.
+
+\bibitem{plantdoc} Singh, D., et al. (2020), ``PlantDoc: A dataset for visual plant disease detection,'' \textit{Proc. 7th ACM IKDD CoDS and 25th COMAD}, pp. 249--253.
+
+\bibitem{yolo} Jocher, G., Qiu, J., \& Chaurasia, A. (2023--2026), \textit{Ultralytics YOLO26}, \url{https://github.com/ultralytics/ultralytics}.
+
+\bibitem{qlora} Dettmers, T., Pagnoni, A., Holtzman, A., \& Zettlemoyer, L. (2023), ``QLoRA: Efficient finetuning of quantized LLMs,'' \textit{NeurIPS}, vol. 36.
+
+\bibitem{qwen3} Qwen Team (2025), \textit{Qwen3 Technical Report -- Qwen3-4B-Instruct-2507}, \url{https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507}.
+
+\bibitem{bgem3} Chen, J., et al. (2024), ``BGE M3-Embedding: Multi-lingual, multi-functionality, multi-granularity text embeddings,'' \textit{arXiv:2402.03216}.
+
+\bibitem{graphrag} Edge, D., et al. (2024), ``From local to global: A graph RAG approach to query-focused summarization,'' \textit{arXiv:2404.16130}.
+
+\end{thebibliography}
+}
+
+\end{document}

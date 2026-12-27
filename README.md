@@ -1,6 +1,6 @@
 # Trợ lý cây trồng
 
-Ứng dụng Streamlit phát hiện lá cây trồng trong ảnh bằng YOLO11n và cung cấp hỏi đáp bằng tiếng Việt qua Ollama.
+Ứng dụng Streamlit phát hiện lá cây trồng trong ảnh bằng YOLO26s và cung cấp hỏi đáp bằng tiếng Việt qua Ollama.
 
 ## Chạy ứng dụng
 
@@ -32,6 +32,7 @@ Lịch sử chat được lưu trong `data/chat_history.sqlite3` trên máy ch�
 | `src/plant_expert/advice/`, `src/plant_expert/data/` | GraphRAG, Ollama, xử lý tài liệu, đồ thị và lưu trữ |
 | `scripts/`, `scripts/detection/` | Lệnh huấn luyện, đánh giá, chuyển GGUF, nhập đồ thị và xử lý bộ ảnh |
 | `notebooks/`, `notebooks/exploratory/` | Notebook chạy extract, huấn luyện QLoRA và lưu các thử nghiệm |
+| `artifacts/model/` | Trọng số và tệp mô hình: `detector/`, `classifier/`, `llm/`, `pretrained/`, `archive/` |
 | `tests/` | Kiểm thử ứng dụng và pipeline |
 
 ## Trích xuất đồ thị từ tài liệu
@@ -44,9 +45,9 @@ Chạy [notebook extract trên Kaggle](notebooks/extract.ipynb) hoặc dùng CLI
 
 ## Phát hiện lá đa cây trồng
 
-Streamlit ưu tiên checkpoint YOLO26 Detect tại `artifacts/model/plant_yolo26s/weights/best.pt`. Detector tìm và cắt vùng lá. Checkpoint `artifacts/model/export/classifier.pt` phân loại từng vùng cắt để lấy nhãn cây và bệnh. Có thể đặt `PLANT_CLASSIFIER_CHECKPOINT` nếu checkpoint phân loại nằm ở thư mục khác.
+Streamlit ưu tiên checkpoint YOLO26 Detect tại `artifacts/model/detector/plant_yolo26s/weights/best.pt`. Detector tìm và cắt vùng lá. Checkpoint `artifacts/model/classifier/export/classifier.pt` phân loại từng vùng cắt để lấy nhãn cây và bệnh. Có thể đặt `PLANT_CLASSIFIER_CHECKPOINT` nếu checkpoint phân loại nằm ở thư mục khác.
 
-Khi chưa đặt checkpoint YOLO26, Streamlit dùng cặp `detector.pt` và `config.json` trong `artifacts/detection-kaggle/`. Dùng `PLANT_DETECTION_ARTIFACTS` để chỉ định thư mục chứa một trong hai bộ tệp trên.
+Dùng `PLANT_DETECTION_ARTIFACTS` để chỉ định thư mục chứa checkpoint YOLO26 Detect (`weights/best.pt` hoặc `best.pt`).
 
 Nếu detector không tìm được khung hợp lệ hoặc mọi khung đều có điểm dưới 30%, classifier nhận toàn bộ ảnh. Bộ lọc cây dùng nhãn từ classifier và bảng kết quả hiển thị riêng độ tin cậy phân loại và điểm khung. Hỏi đáp bằng văn bản vẫn dùng được khi chưa đủ checkpoint.
 

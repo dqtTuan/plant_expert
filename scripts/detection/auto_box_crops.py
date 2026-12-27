@@ -331,7 +331,7 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=["propose", "assemble"])
     parser.add_argument("--root", type=Path, default=Path("artifacts/crop-datasets"))
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--weights", type=Path, default=Path("artifacts/detection/detector.pt"))
+    parser.add_argument("--weights", type=Path, default=Path("artifacts/model/detector/plant_yolo26s/weights/best.pt"))
     parser.add_argument("--baseline", type=Path, default=Path("artifacts/detection-dataset-v2"))
     parser.add_argument("--reviewed", type=Path)
     parser.add_argument("--approved", type=Path)

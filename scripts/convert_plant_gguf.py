@@ -12,7 +12,7 @@ import numpy as np
 from safetensors.numpy import load
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "artifacts/qlora-2000"
+OUT = ROOT / "artifacts/model/llm/qlora-2000"
 sys.path.insert(0, str(OUT / "tools"))
 import gguf
 
@@ -78,7 +78,7 @@ def merge_tensor(key, path, offset, shape, dtype, weights, scale):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(ROOT / "artifacts/plant-qwen-adapter.zip") as archive:
+    with zipfile.ZipFile(ROOT / "artifacts/model/llm/plant-qwen-adapter.zip") as archive:
         weights = load(archive.read("adapter_model.safetensors"))
         cfg = json.loads(archive.read("adapter_config.json"))
         info = json.loads(archive.read("run_info.json"))
