@@ -1,0 +1,618 @@
+{
+  "KG-BS-SYM": {
+    "id": "KG-BS-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Bacterial_spot",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh đốm vi khuẩn (Bacterial spot) — nhóm: bacteria, tác nhân: Xanthomonas spp.. Dấu hiệu nhận biết: Đốm nhỏ sẫm màu úng nước trên lá và quả; Vết đốm có quầng vàng hẹp, mặt dưới lá hơi gồ hoặc bóng."
+  },
+  "KG-BS-TRT": {
+    "id": "KG-BS-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Bacterial_spot",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh đốm vi khuẩn trên cà chua: Copper hydroxide (nhóm độc III, bactericide, fungicide): liều tham khảo 1.0–1.5 kg/ha (pha 25–30g/bình 16L, theo nhãn thương phẩm 77WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Quy trình IPM cà chua - Cục BVTV); Kasugamycin (nhóm độc IV, bactericide): liều tham khảo 1.0–1.5 lít/ha (pha 25–35ml/bình 16L, theo nhãn thương phẩm 2SL đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Quy trình IPM cà chua - Cục BVTV)."
+  },
+  "MN-BS-01": {
+    "id": "MN-BS-01",
+    "source_file": "kg/manual/Bacterial_spot.md",
+    "disease_id": "Bacterial_spot",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh đốm vi khuẩn do vi khuẩn Xanthomonas spp. gây ra trên cả lá, thân, cuống và quả cà chua. Trên lá, vết bệnh ban đầu là những đốm nhỏ li ti (1–3 mm) úng nước, màu xanh sẫm hoặc nâu đen, xung quanh thường có quầng vàng hẹp. Khác với đốm lá Septoria, đốm vi khuẩn không có tâm xám trắng chứa chấm đen ổ bào tử nấm, và trên quả xanh thường tạo các nốt sần gồ lên như vảy ghẻ."
+  },
+  "MN-BS-02": {
+    "id": "MN-BS-02",
+    "source_file": "kg/manual/Bacterial_spot.md",
+    "disease_id": "Bacterial_spot",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Vi khuẩn ưa thời tiết ấm ẩm (24–30°C), mưa giông kèm gió lớn hoặc tưới phun mưa làm bắn giọt nước chứa vi khuẩn từ lá bệnh sang lá lành và từ đất lên tán lá dưới. Nguồn bệnh tồn tại trong hạt giống nhiễm bệnh, tàn dư cây trồng và lây lan qua vết thương cơ giới khi tỉa cành."
+  },
+  "MN-BS-03": {
+    "id": "MN-BS-03",
+    "source_file": "kg/manual/Bacterial_spot.md",
+    "disease_id": "Bacterial_spot",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Sử dụng hạt giống sạch bệnh, xử lý hạt trước khi gieo và luân canh với cây khác họ Cà ít nhất 2–3 năm. Tránh tưới phun mưa lên tán lá, không đi lại hay tỉa nhánh khi lá còn ướt sương để hạn chế lây lan cơ giới; thu gom tiêu hủy lá và quả bệnh."
+  },
+  "MN-BS-04": {
+    "id": "MN-BS-04",
+    "source_file": "kg/manual/Bacterial_spot.md",
+    "disease_id": "Bacterial_spot",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Khi bệnh mới chớm xuất hiện, có thể phun các hoạt chất trừ vi khuẩn được phép sử dụng như Copper hydroxide hoặc kháng sinh Kasugamycin. Pha đúng nồng độ theo hướng dẫn trên nhãn sản phẩm thương mại và phun ướt đều hai mặt lá."
+  },
+  "MN-BS-05": {
+    "id": "MN-BS-05",
+    "source_file": "kg/manual/Bacterial_spot.md",
+    "disease_id": "Bacterial_spot",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Không pha chung Copper hydroxide hoặc Kasugamycin với thuốc có tính kiềm mạnh (như vôi lưu huỳnh, dung dịch Bordeaux kiềm). Không phun thuốc gốc đồng khi trời nắng gắt hoặc khi cây đang nở hoa rộ vì dễ gây cháy lá, rụng hoa. Tuân thủ thời gian cách ly tối thiểu 7 ngày trước thu hoạch."
+  },
+  "KG-EB-SYM": {
+    "id": "KG-EB-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Early_blight",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh đốm vòng (cháy lá sớm) (Early blight) — nhóm: fungus, tác nhân: Alternaria solani. Dấu hiệu nhận biết: Đốm nâu sẫm có các vòng đồng tâm rõ rệt như bia bắn; Bắt đầu từ lá già phía dưới rồi lan dần lên trên."
+  },
+  "KG-EB-TRT": {
+    "id": "KG-EB-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Early_blight",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh đốm vòng (cháy lá sớm) trên cà chua: Mancozeb (nhóm độc IV, fungicide): liều tham khảo 2.0–2.5 kg/ha (pha 40–50g/bình 16L, theo nhãn thương phẩm 80WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Cẩm nang khuyến nông cà chua - VAAS); Azoxystrobin (nhóm độc IV, fungicide): liều tham khảo 0.5–0.8 lít/ha (pha 10–15ml/bình 16L, theo nhãn thương phẩm 250SC đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Cẩm nang khuyến nông cà chua - VAAS); Chlorothalonil (nhóm độc III, fungicide): liều tham khảo 1.5–2.0 kg/ha (pha 30–40g/bình 16L, theo nhãn thương phẩm 75WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Cẩm nang khuyến nông cà chua - VAAS)."
+  },
+  "MN-EB-01": {
+    "id": "MN-EB-01",
+    "source_file": "kg/manual/Early_blight.md",
+    "disease_id": "Early_blight",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh đốm vòng do nấm Alternaria solani gây ra, thường khởi phát từ những lá già sát gốc rồi lan dần lên các tầng lá phía trên. Vết bệnh là các đốm hình tròn hoặc đa giác màu nâu sẫm, bên trong có những đường vân vòng đồng tâm rõ rệt như bia bắn (mắt bò), xung quanh vết đốm thường có quầng vàng. Trên thân và cuống quả cũng có thể xuất hiện vết lõm nâu có vòng đồng tâm."
+  },
+  "MN-EB-02": {
+    "id": "MN-EB-02",
+    "source_file": "kg/manual/Early_blight.md",
+    "disease_id": "Early_blight",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Nấm phát triển mạnh trong điều kiện thời tiết ấm (24–29°C), độ ẩm cao xen kẽ những ngày nắng và có sương đêm. Cây sinh trưởng kém, thiếu dinh dưỡng (đặc biệt là thiếu đạm và kali ở giai đoạn mang quả) hoặc trồng dày thiếu thông thoáng rất mẫn cảm với bệnh."
+  },
+  "MN-EB-03": {
+    "id": "MN-EB-03",
+    "source_file": "kg/manual/Early_blight.md",
+    "disease_id": "Early_blight",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Vệ sinh đồng ruộng, cày vùi tàn dư cây vụ trước và luân canh với cây họ đậu hoặc lúa nước. Lên luống cao, trồng mật độ hợp lý, tỉa bỏ các lá già sát mặt đất để vườn thông thoáng và bón phân cân đối N-P-K."
+  },
+  "MN-EB-04": {
+    "id": "MN-EB-04",
+    "source_file": "kg/manual/Early_blight.md",
+    "disease_id": "Early_blight",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Khi phát hiện vết bệnh đốm vòng ở tầng lá dưới, sử dụng các hoạt chất trừ nấm như Mancozeb, Chlorothalonil hoặc Azoxystrobin. Liều lượng pha theo hướng dẫn trên nhãn sản phẩm thương mại được phép lưu hành."
+  },
+  "MN-EB-05": {
+    "id": "MN-EB-05",
+    "source_file": "kg/manual/Early_blight.md",
+    "disease_id": "Early_blight",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Không pha chung Mancozeb hoặc Chlorothalonil với các loại thuốc có tính kiềm mạnh. Không phun đơn lẻ Azoxystrobin liên tục nhiều lần trong vụ mà phải luân phiên với thuốc tiếp xúc như Mancozeb để tránh nấm kháng thuốc. Đảm bảo thời gian cách ly tối thiểu 7 ngày trước khi thu hoạch quả."
+  },
+  "KG-LB-SYM": {
+    "id": "KG-LB-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Late_blight",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh mốc sương (sương mai) (Late blight) — nhóm: oomycete, tác nhân: Phytophthora infestans. Dấu hiệu nhận biết: Mảng nâu đen úng nước lan nhanh từ mép hoặc chóp lá; Mặt dưới vết bệnh có lớp tơ mốc trắng xám khi trời ẩm."
+  },
+  "KG-LB-TRT": {
+    "id": "KG-LB-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Late_blight",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh mốc sương (sương mai) trên cà chua: Mancozeb (nhóm độc IV, fungicide): liều tham khảo 2.0–2.5 kg/ha (pha 40–50g/bình 16L, theo nhãn thương phẩm 80WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Cẩm nang khuyến nông cà chua - VAAS); Metalaxyl (nhóm độc III, fungicide): liều tham khảo 1.0–1.5 kg/ha (dùng dạng phối hợp theo nhãn thương phẩm đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Khuyến cáo quản lý nấm Phytophthora - Cục BVTV); Cymoxanil (nhóm độc III, fungicide): liều tham khảo 1.0–1.2 kg/ha (dùng dạng phối hợp theo nhãn thương phẩm đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Khuyến cáo quản lý nấm Phytophthora - Cục BVTV)."
+  },
+  "MN-LB-01": {
+    "id": "MN-LB-01",
+    "source_file": "kg/manual/Late_blight.md",
+    "disease_id": "Late_blight",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh mốc sương do nấm giả (Oomycete) Phytophthora infestans gây ra và có tốc độ hủy hoại rất nhanh. Vết bệnh trên lá thường bắt đầu từ mép lá hoặc chóp lá dưới dạng những mảng lớn màu xanh xám úng nước như bị dội nước sôi, sau chuyển nâu đen. Vào sáng sớm khi trời ẩm, mặt dưới vết bệnh có lớp tơ mốc trắng xám mịn bao phủ; trên thân và cành có vết thâm nâu đen kéo dài làm cành dễ gãy gục."
+  },
+  "MN-LB-02": {
+    "id": "MN-LB-02",
+    "source_file": "kg/manual/Late_blight.md",
+    "disease_id": "Late_blight",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Bệnh bùng phát thành dịch trong điều kiện thời tiết mưa phùn, sương mù dày đặc, độ ẩm không khí trên 90% và nhiệt độ mát lạnh (15–22°C). Chỉ trong vài ngày sương muối ẩm lạnh, bệnh có thể làm cháy rụi toàn bộ ruộng cà chua nếu không xử lý kịp thời."
+  },
+  "MN-LB-03": {
+    "id": "MN-LB-03",
+    "source_file": "kg/manual/Late_blight.md",
+    "disease_id": "Late_blight",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Chọn giống ít nhiễm, trồng trên đất thoát nước tốt, lên luống cao và có mái che mưa nếu điều kiện cho phép. Thường xuyên thăm đồng trong những đợt không khí lạnh ẩm, cắt bỏ ngay lá và cành chớm bệnh đem tiêu hủy ngoài ruộng."
+  },
+  "MN-LB-04": {
+    "id": "MN-LB-04",
+    "source_file": "kg/manual/Late_blight.md",
+    "disease_id": "Late_blight",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Phòng trị bằng các hoạt chất tiếp xúc kết hợp nội hấp đặc trị nấm Phytophthora như Mancozeb, Metalaxyl hoặc Cymoxanil. Pha và phun theo đúng hướng dẫn trên nhãn sản phẩm thương mại, phun kỹ cả mặt dưới lá và thân cành."
+  },
+  "MN-LB-05": {
+    "id": "MN-LB-05",
+    "source_file": "kg/manual/Late_blight.md",
+    "disease_id": "Late_blight",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Không pha chung Mancozeb với thuốc có tính kiềm mạnh. Tuyệt đối không dùng đơn lẻ Metalaxyl liên tục nhiều lần vì Phytophthora infestans rất nhanh hình thành tính kháng; cần phối hợp hoặc luân phiên với Mancozeb, Cymoxanil. Tuân thủ thời gian cách ly 7 ngày trước thu hoạch."
+  },
+  "KG-LM-SYM": {
+    "id": "KG-LM-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Leaf_Mold",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh mốc lá (Leaf mold) — nhóm: fungus, tác nhân: Passalora fulva. Dấu hiệu nhận biết: Đốm vàng nhạt ở mặt trên lá; Mặt dưới lá tương ứng có lớp nấm mốc màu xanh ô-liu hoặc nâu nhung."
+  },
+  "KG-LM-TRT": {
+    "id": "KG-LM-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Leaf_Mold",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh mốc lá trên cà chua: Chlorothalonil (nhóm độc III, fungicide): liều tham khảo 1.5–2.0 kg/ha (pha 30–40g/bình 16L, theo nhãn thương phẩm 75WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Tài liệu BVTV nhà màng - FAVRI); Difenoconazole (nhóm độc III, fungicide): liều tham khảo 0.4–0.6 lít/ha (pha 8–12ml/bình 16L, theo nhãn thương phẩm 250EC đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Tài liệu BVTV cà chua - FAVRI)."
+  },
+  "MN-LM-01": {
+    "id": "MN-LM-01",
+    "source_file": "kg/manual/Leaf_Mold.md",
+    "disease_id": "Leaf_Mold",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh mốc lá do nấm Passalora fulva (Fulvia fulva) gây ra, xuất hiện chủ yếu trên phiến lá từ tầng lá dưới lên trên. Mặt trên phiến lá xuất hiện các đốm màu xanh nhạt hoặc vàng tươi không có ranh giới rõ, trong khi lật mặt dưới lá tại đúng vị trí đó sẽ thấy lớp nấm mốc mịn như nhung màu xanh ô-liu đến nâu tím. Khác với mốc sương, vết bệnh mốc lá không úng nước lan tràn từ mép lá và rất hiếm khi gây thối thân."
+  },
+  "MN-LM-02": {
+    "id": "MN-LM-02",
+    "source_file": "kg/manual/Leaf_Mold.md",
+    "disease_id": "Leaf_Mold",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Bệnh đặc biệt phổ biến ở cà chua trồng trong nhà màng, nhà lưới kín có độ ẩm không khí cao trên 85% và thông gió kém, nhiệt độ khoảng 20–25°C. Bào tử nấm phát tán mạnh qua luồng gió và dụng cụ lao động trong nhà màng."
+  },
+  "MN-LM-03": {
+    "id": "MN-LM-03",
+    "source_file": "kg/manual/Leaf_Mold.md",
+    "disease_id": "Leaf_Mold",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Tăng cường thông gió trong nhà màng, mở cửa thông gió bên hông và quạt đối lưu để hạ ẩm độ xuống dưới 80%. Trồng mật độ vừa phải, tỉa bỏ lá già phía dưới gốc để ánh sáng và không khí lưu thông tốt, khử trùng nhà màng giữa các vụ."
+  },
+  "MN-LM-04": {
+    "id": "MN-LM-04",
+    "source_file": "kg/manual/Leaf_Mold.md",
+    "disease_id": "Leaf_Mold",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Khi bệnh xuất hiện và điều kiện ẩm độ còn cao, sử dụng các hoạt chất trừ nấm như Chlorothalonil hoặc Difenoconazole theo liều lượng khuyến cáo trên nhãn sản phẩm thương mại."
+  },
+  "MN-LM-05": {
+    "id": "MN-LM-05",
+    "source_file": "kg/manual/Leaf_Mold.md",
+    "disease_id": "Leaf_Mold",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Không pha chung Chlorothalonil với các chế phẩm có tính kiềm mạnh. Không phun Difenoconazole liên tục nhiều lần mà cần luân phiên hoạt chất khác nhóm để ngăn ngừa nấm kháng thuốc. Đảm bảo thời gian cách ly tối thiểu 7 ngày trước khi thu hái."
+  },
+  "KG-SL-SYM": {
+    "id": "KG-SL-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Septoria_leaf_spot",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh đốm lá Septoria (Septoria leaf spot) — nhóm: fungus, tác nhân: Septoria lycopersici. Dấu hiệu nhận biết: Nhiều đốm tròn nhỏ đường kính 2-4 mm, viền nâu sẫm, tâm xám trắng; Chính giữa tâm xám có các chấm đen li ti (ổ bào tử nấm)."
+  },
+  "KG-SL-TRT": {
+    "id": "KG-SL-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Septoria_leaf_spot",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh đốm lá Septoria trên cà chua: Mancozeb (nhóm độc IV, fungicide): liều tham khảo 2.0–2.5 kg/ha (pha 40–50g/bình 16L, theo nhãn thương phẩm 80WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Cẩm nang khuyến nông cà chua - VAAS); Chlorothalonil (nhóm độc III, fungicide): liều tham khảo 1.5–2.0 kg/ha (pha 30–40g/bình 16L, theo nhãn thương phẩm 75WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Cẩm nang khuyến nông cà chua - VAAS)."
+  },
+  "MN-SL-01": {
+    "id": "MN-SL-01",
+    "source_file": "kg/manual/Septoria_leaf_spot.md",
+    "disease_id": "Septoria_leaf_spot",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh đốm lá Septoria do nấm Septoria lycopersici gây ra, bắt đầu từ mặt dưới của các lá già sát mặt đất khi cây bắt đầu kết quả. Vết bệnh là vô số đốm tròn nhỏ (đường kính 2–4 mm) có viền màu nâu đen rõ rệt và phần tâm màu xám trắng hoặc nâu nhạt. Dấu hiệu đặc trưng nhất để phân biệt với đốm vi khuẩn là ở chính giữa tâm xám trắng có những chấm đen li ti như hạt tiêu (quả cành chứa bào tử nấm)."
+  },
+  "MN-SL-02": {
+    "id": "MN-SL-02",
+    "source_file": "kg/manual/Septoria_leaf_spot.md",
+    "disease_id": "Septoria_leaf_spot",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Nấm ưa thời tiết ấm ẩm (20–25°C), mưa nhiều hoặc tưới phun mưa kéo dài. Bào tử nấm phát tán nhờ nước mưa bắn từ đất và từ lá bệnh sang lá khỏe, làm lá vàng úa và rụng hàng loạt từ gốc lên ngọn khiến quả bị rám nắng."
+  },
+  "MN-SL-03": {
+    "id": "MN-SL-03",
+    "source_file": "kg/manual/Septoria_leaf_spot.md",
+    "disease_id": "Septoria_leaf_spot",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Thu dọn sạch tàn dư cây bệnh sau thu hoạch, luân canh tối thiểu 2 năm với cây không thuộc họ Cà. Phủ màng phủ nông nghiệp hoặc rơm rạ trên mặt luống để ngăn nước mưa bắn bào tử từ đất lên tầng lá dưới, tỉa bỏ sớm lá gốc bị bệnh."
+  },
+  "MN-SL-04": {
+    "id": "MN-SL-04",
+    "source_file": "kg/manual/Septoria_leaf_spot.md",
+    "disease_id": "Septoria_leaf_spot",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Phun phòng trừ khi bệnh mới xuất hiện ở tầng lá chân bằng các hoạt chất trừ nấm phổ rộng như Mancozeb hoặc Chlorothalonil theo hướng dẫn trên nhãn sản phẩm thương mại."
+  },
+  "MN-SL-05": {
+    "id": "MN-SL-05",
+    "source_file": "kg/manual/Septoria_leaf_spot.md",
+    "disease_id": "Septoria_leaf_spot",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Không pha chung Mancozeb hoặc Chlorothalonil với các loại thuốc có tính kiềm mạnh (vôi lưu huỳnh, dung dịch Bordeaux kiềm). Tuân thủ thời gian cách ly tối thiểu 7 ngày trước khi thu hoạch."
+  },
+  "KG-SM-SYM": {
+    "id": "KG-SM-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Spider_mites",
+    "kind": "kg_symptoms",
+    "excerpt": "Nhện đỏ hai chấm (Two-spotted spider mite) — nhóm: pest, tác nhân: Tetranychus urticae. Dấu hiệu nhận biết: Các chấm vàng trắng li ti dày đặc làm lá bạc màu, khô cháy; Mặt dưới lá có tơ mỏng và nhện nhỏ li ti di chuyển."
+  },
+  "KG-SM-TRT": {
+    "id": "KG-SM-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Spider_mites",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Nhện đỏ hai chấm trên cà chua: Abamectin (nhóm độc II, acaricide, insecticide): liều tham khảo 0.4–0.6 lít/ha (pha 8–12ml/bình 16L, theo nhãn thương phẩm 1.8EC đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Khuyến nông phòng trừ nhện hại rau - Cục BVTV); Pyridaben (nhóm độc III, acaricide): liều tham khảo 0.5–0.8 kg/ha (pha 12–16g/bình 16L, theo nhãn thương phẩm 15WP đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Khuyến nông phòng trừ nhện hại rau - Cục BVTV)."
+  },
+  "MN-SM-01": {
+    "id": "MN-SM-01",
+    "source_file": "kg/manual/Spider_mites.md",
+    "disease_id": "Spider_mites",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Nhện đỏ (Tetranychus urticae) là dịch hại thuộc lớp Hình nhện, kích thước rất nhỏ sống tập trung ở mặt dưới phiến lá và chích hút dịch tế bào. Mặt trên lá xuất hiện vô số chấm nhỏ li ti màu vàng trắng làm lá mất màu xanh, chuyển màu đồng xỉn rồi khô cháy. Khi mật độ cao, mặt dưới lá và ngọn cây có lớp tơ mỏng như mạng nhện và có thể quan sát thấy các chấm nhỏ di động bằng kính lúp."
+  },
+  "MN-SM-02": {
+    "id": "MN-SM-02",
+    "source_file": "kg/manual/Spider_mites.md",
+    "disease_id": "Spider_mites",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Nhện đỏ phát sinh mạnh trong điều kiện thời tiết nắng nóng và khô hạn kéo dài, hoặc trong nhà màng khô nóng ít mưa rửa trôi. Vòng đời của nhện rất ngắn nên mật độ tăng vọt chỉ sau vài ngày nắng ấm."
+  },
+  "MN-SM-03": {
+    "id": "MN-SM-03",
+    "source_file": "kg/manual/Spider_mites.md",
+    "disease_id": "Spider_mites",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Giữ đủ độ ẩm cho ruộng cà chua, có thể phun nước áp lực nhẹ lên mặt dưới lá để rửa trôi và hạn chế nhện đỏ nhân mật số. Vệ sinh cỏ dại quanh bờ ruộng và bảo vệ các loài thiên địch tự nhiên như nhện bắt mồi, bọ rùa."
+  },
+  "MN-SM-04": {
+    "id": "MN-SM-04",
+    "source_file": "kg/manual/Spider_mites.md",
+    "disease_id": "Spider_mites",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Khi mật độ nhện cao, sử dụng các hoạt chất đặc trị nhện (acaricide) được phép sử dụng như Abamectin hoặc Pyridaben. Pha theo đúng liều lượng trên nhãn sản phẩm thương mại và phun kỹ vào mặt dưới phiến lá."
+  },
+  "MN-SM-05": {
+    "id": "MN-SM-05",
+    "source_file": "kg/manual/Spider_mites.md",
+    "disease_id": "Spider_mites",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Không dùng thuốc trừ nấm hay kháng sinh vi khuẩn để trị nhện đỏ. Tránh lạm dụng thuốc trừ sâu nhóm Cúc tổng hợp (Pyrethroid) vì sẽ tiêu diệt thiên địch và kích thích nhện đỏ đẻ trứng bùng phát mạnh hơn. Tuân thủ thời gian cách ly 7 ngày trước thu hoạch."
+  },
+  "KG-TS-SYM": {
+    "id": "KG-TS-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Target_Spot",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh đốm mắt cua (đốm đích) (Target spot) — nhóm: fungus, tác nhân: Corynespora cassiicola. Dấu hiệu nhận biết: Đốm nâu có vòng đồng tâm nhạt, tâm vết bệnh dễ khô giòn và thủng rách; Gây vết lõm nâu đen nứt nẻ trên cả quả xanh và quả chín."
+  },
+  "KG-TS-TRT": {
+    "id": "KG-TS-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Target_Spot",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh đốm mắt cua (đốm đích) trên cà chua: Azoxystrobin (nhóm độc IV, fungicide): liều tham khảo 0.5–0.8 lít/ha (pha 10–15ml/bình 16L, theo nhãn thương phẩm 250SC đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Tài liệu BVTV cà chua - FAVRI); Difenoconazole (nhóm độc III, fungicide): liều tham khảo 0.4–0.6 lít/ha (pha 8–12ml/bình 16L, theo nhãn thương phẩm 250EC đăng ký), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Tài liệu BVTV cà chua - FAVRI)."
+  },
+  "MN-TS-01": {
+    "id": "MN-TS-01",
+    "source_file": "kg/manual/Target_Spot.md",
+    "disease_id": "Target_Spot",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh đốm mắt cua do nấm Corynespora cassiicola gây ra trên lá, thân và quả cà chua. Trên lá, vết bệnh ban đầu là những đốm nhỏ màu nâu, sau lớn dần (5–10 mm) có các vòng đồng tâm nhạt màu hơn so với bệnh đốm vòng Early blight. Điểm phân biệt quan trọng là phần mô ở tâm vết đốm mắt cua rất dễ bị khô giòn, nứt vỡ và thủng rách tạo thành lỗ trên phiến lá; trên quả có các vết lõm sâu màu nâu đen nứt nẻ."
+  },
+  "MN-TS-02": {
+    "id": "MN-TS-02",
+    "source_file": "kg/manual/Target_Spot.md",
+    "disease_id": "Target_Spot",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Nấm phát triển thuận lợi ở điều kiện nhiệt độ ấm áp (25–30°C) và ẩm độ cao kéo dài, đặc biệt là trong các ruộng cà chua rậm rạp hoặc nhà màng thông khí kém. Bào tử nấm phát tán qua gió và nước tưới."
+  },
+  "MN-TS-03": {
+    "id": "MN-TS-03",
+    "source_file": "kg/manual/Target_Spot.md",
+    "disease_id": "Target_Spot",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Tỉa bỏ lá già và nhánh vô hiệu để tán cây thông thoáng, tránh tưới nước vào chiều muộn làm ẩm ướt lá qua đêm. Thu gom và tiêu hủy toàn bộ tàn dư cây bệnh và quả rụng sau vụ thu hoạch."
+  },
+  "MN-TS-04": {
+    "id": "MN-TS-04",
+    "source_file": "kg/manual/Target_Spot.md",
+    "disease_id": "Target_Spot",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Khi bệnh chớm xuất hiện, sử dụng các hoạt chất trừ nấm nội hấp và lưu dẫn như Azoxystrobin hoặc Difenoconazole theo đúng hướng dẫn trên nhãn sản phẩm thương mại."
+  },
+  "MN-TS-05": {
+    "id": "MN-TS-05",
+    "source_file": "kg/manual/Target_Spot.md",
+    "disease_id": "Target_Spot",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Không sử dụng đơn lẻ Azoxystrobin hoặc Difenoconazole liên tục nhiều lần trong một vụ để tránh nấm Corynespora cassiicola kháng thuốc; cần luân phiên hoạt chất khác nhóm. Đảm bảo thời gian cách ly tối thiểu 7 ngày trước thu hoạch."
+  },
+  "KG-TY-SYM": {
+    "id": "KG-TY-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Yellow_Leaf_Curl_Virus",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh xoăn vàng lá do virus (TYLCV) (Tomato yellow leaf curl virus) — nhóm: virus, tác nhân: Tomato yellow leaf curl virus (TYLCV). Dấu hiệu nhận biết: Lá ngọn nhỏ lại, mép lá cong cuộn lên trên như hình thìa, phiến lá vàng; Cây chùn đọt, lóng ngắn, hầu như không đậu quả."
+  },
+  "KG-TY-TRT": {
+    "id": "KG-TY-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Yellow_Leaf_Curl_Virus",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh xoăn vàng lá do virus (TYLCV) trên cà chua: Imidacloprid (nhóm độc III, insecticide): liều tham khảo 0.2–0.3 kg/ha (pha 4–6g/bình 16L, theo nhãn thương phẩm 70WG/10WP đăng ký trừ bọ phấn/rệp môi giới), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Quy trình phòng trừ bệnh virus hại cà chua - VAAS); Pymetrozine (nhóm độc IV, insecticide): liều tham khảo 0.3–0.4 kg/ha (pha 8–10g/bình 16L, theo nhãn thương phẩm 50WG đăng ký trừ bọ phấn môi giới), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Quy trình phòng trừ bệnh virus hại cà chua - VAAS)."
+  },
+  "MN-TY-01": {
+    "id": "MN-TY-01",
+    "source_file": "kg/manual/Yellow_Leaf_Curl_Virus.md",
+    "disease_id": "Yellow_Leaf_Curl_Virus",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh xoăn vàng lá do virus TYLCV (họ Geminiviridae) gây ra và được truyền hoàn toàn qua côn trùng môi giới là bọ phấn trắng (Bemisia tabaci). Triệu chứng điển hình xuất hiện ở phần ngọn: lá non nhỏ lại, dày và giòn, mép lá cong cuộn ngược lên trên thành hình chiếc thìa, phiến lá chuyển màu vàng từ mép vào trong. Cây nhiễm bệnh sớm sẽ bị lùn, chùn đọt, các đốt thân ngắn lại, mọc nhiều chồi nách và hầu như không đậu quả."
+  },
+  "MN-TY-02": {
+    "id": "MN-TY-02",
+    "source_file": "kg/manual/Yellow_Leaf_Curl_Virus.md",
+    "disease_id": "Yellow_Leaf_Curl_Virus",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Bệnh bùng phát mạnh vào các đợt thời tiết nắng nóng, khô hạn — đây là điều kiện lý tưởng để bọ phấn trắng sinh sản và di chuyển truyền bệnh từ cây bệnh sang cây khỏe và từ các ruộng rau màu lân cận."
+  },
+  "MN-TY-03": {
+    "id": "MN-TY-03",
+    "source_file": "kg/manual/Yellow_Leaf_Curl_Virus.md",
+    "disease_id": "Yellow_Leaf_Curl_Virus",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Sử dụng giống cà chua kháng virus TYLCV, gieo cây con trong nhà lưới chắn côn trùng (lưới 50–60 mesh) và treo bẫy dính màu vàng để giám sát, thu bắt bọ phấn trắng. Nhổ bỏ và tiêu hủy ngay những cây chớm biểu hiện xoăn vàng ngọn ở giai đoạn đầu để cắt nguồn virus."
+  },
+  "MN-TY-04": {
+    "id": "MN-TY-04",
+    "source_file": "kg/manual/Yellow_Leaf_Curl_Virus.md",
+    "disease_id": "Yellow_Leaf_Curl_Virus",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Không có thuốc hóa học nào diệt được virus bên trong cây; chỉ sử dụng thuốc trừ côn trùng chích hút để diệt bọ phấn trắng môi giới như Imidacloprid hoặc Pymetrozine theo hướng dẫn trên nhãn sản phẩm thương mại."
+  },
+  "MN-TY-05": {
+    "id": "MN-TY-05",
+    "source_file": "kg/manual/Yellow_Leaf_Curl_Virus.md",
+    "disease_id": "Yellow_Leaf_Curl_Virus",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Tuyệt đối không phun thuốc trừ nấm hay kháng sinh diệt khuẩn để chữa bệnh xoăn vàng lá virus vì hoàn toàn vô tác dụng và gây lãng phí, tồn dư độc hại. Luân phiên các nhóm thuốc trừ bọ phấn trắng và tuân thủ thời gian cách ly 7 ngày trước thu hoạch."
+  },
+  "KG-MV-SYM": {
+    "id": "KG-MV-SYM",
+    "source_file": "kg/kg.json",
+    "disease_id": "Mosaic_virus",
+    "kind": "kg_symptoms",
+    "excerpt": "Bệnh khảm lá do virus (ToMV/TMV) (Tomato mosaic virus) — nhóm: virus, tác nhân: Tomato mosaic virus (ToMV). Dấu hiệu nhận biết: Phiến lá loang lổ mảng xanh đậm xen lẫn xanh nhạt hoặc vàng (vết khảm); Lá non biến dạng, nhăn nheo hoặc thu hẹp dạng lá dương xỉ."
+  },
+  "KG-MV-TRT": {
+    "id": "KG-MV-TRT",
+    "source_file": "kg/kg.json",
+    "disease_id": "Mosaic_virus",
+    "kind": "kg_treatments",
+    "excerpt": "Hoạt chất xử lý Bệnh khảm lá do virus (ToMV/TMV) trên cà chua: Imidacloprid (nhóm độc III, insecticide): liều tham khảo 0.2–0.3 kg/ha (pha 4–6g/bình 16L, theo nhãn thương phẩm 70WG/10WP đăng ký trừ bọ phấn/rệp môi giới), thời gian cách ly (PHI) 7 ngày (Thông tư 25/2024/TT-BNNPTNT & Quy trình phòng trừ bệnh virus hại cà chua - VAAS)."
+  },
+  "MN-MV-01": {
+    "id": "MN-MV-01",
+    "source_file": "kg/manual/Mosaic_virus.md",
+    "disease_id": "Mosaic_virus",
+    "kind": "manual",
+    "excerpt": "Triệu chứng nhận biết: Bệnh khảm lá do virus ToMV hoặc TMV gây ra làm phiến lá xuất hiện các mảng màu xanh đậm xen kẽ mảng xanh nhạt hoặc vàng loang lổ (triệu chứng khảm). Lá non thường bị nhăn nheo, phồng rộp ở phần mô xanh đậm, hoặc phiến lá bị thu hẹp kéo dài trông giống lá dương xỉ. Khác với bệnh xoăn vàng lá TYLCV do bọ phấn truyền, bệnh khảm lá làm lá loang lổ xanh vàng chứ không cuộn dày hình chiếc thìa đồng loạt."
+  },
+  "MN-MV-02": {
+    "id": "MN-MV-02",
+    "source_file": "kg/manual/Mosaic_virus.md",
+    "disease_id": "Mosaic_virus",
+    "kind": "manual",
+    "excerpt": "Điều kiện phát sinh phát triển: Virus ToMV/TMV cực kỳ bền vững và lây truyền chủ yếu qua tiếp xúc cơ học: nhựa cây bệnh dính vào tay người làm vườn, kéo tỉa cành, quần áo khi bấm ngọn, tỉa nhánh, cũng như qua hạt giống nhiễm virus và một phần qua côn trùng chích hút (rệp muội)."
+  },
+  "MN-MV-03": {
+    "id": "MN-MV-03",
+    "source_file": "kg/manual/Mosaic_virus.md",
+    "disease_id": "Mosaic_virus",
+    "kind": "manual",
+    "excerpt": "Biện pháp canh tác phòng ngừa: Dùng hạt giống đã xử lý sạch virus; nhổ bỏ sớm cây có triệu chứng khảm trước khi tỉa cành. Khi bấm ngọn tỉa nhánh phải rửa tay bằng xà phòng và nhúng kéo vào dung dịch khử trùng (cồn 70% hoặc dung dịch Javel loãng) khi chuyển giữa các hàng cây; không hút thuốc lá trong vườn cà chua."
+  },
+  "MN-MV-04": {
+    "id": "MN-MV-04",
+    "source_file": "kg/manual/Mosaic_virus.md",
+    "disease_id": "Mosaic_virus",
+    "kind": "manual",
+    "excerpt": "Biện pháp hóa học: Không có thuốc đặc trị virus; trường hợp trên ruộng có mật độ côn trùng chích hút (rệp, bọ phấn) cao thì có thể phun hoạt chất Imidacloprid theo hướng dẫn trên nhãn sản phẩm để hạn chế lây lan phụ."
+  },
+  "MN-MV-05": {
+    "id": "MN-MV-05",
+    "source_file": "kg/manual/Mosaic_virus.md",
+    "disease_id": "Mosaic_virus",
+    "kind": "manual",
+    "excerpt": "Cảnh báo chống chỉ định và an toàn: Tuyệt đối không dùng thuốc trừ nấm hay kháng sinh để trị bệnh khảm lá virus vì không có hiệu quả diệt virus. Tuân thủ nghiêm ngặt quy trình vệ sinh dụng cụ tỉa cành và thời gian cách ly tối thiểu 7 ngày nếu có phun thuốc trừ côn trùng."
+  },
+  "KG-HL-01": {
+    "id": "KG-HL-01",
+    "source_file": "kg/kg.json",
+    "disease_id": "healthy",
+    "kind": "kg_healthy",
+    "excerpt": "Cây khỏe mạnh (Healthy): group=none, pathogen=None, visual_signs=[], treatments=[]."
+  },
+  "KG-C01": {
+    "id": "KG-C01",
+    "source_file": "kg/kg.json",
+    "disease_id": "general",
+    "kind": "contraindication",
+    "excerpt": "Không pha chung hoạt chất này với thuốc có tính kiềm mạnh (như dung dịch Bordeaux kiềm, vôi lưu huỳnh). (Hoạt chất: mancozeb, chlorothalonil, copper_hydroxide; Phạm vi: tất cả bệnh liên quan đến hoạt chất; Nguồn: Hướng dẫn an toàn pha trộn thuốc BVTV - Cục BVTV)."
+  },
+  "KG-C02": {
+    "id": "KG-C02",
+    "source_file": "kg/kg.json",
+    "disease_id": "Bacterial_spot",
+    "kind": "contraindication",
+    "excerpt": "Không phun thuốc gốc đồng (Copper hydroxide) khi trời đang nắng gắt hoặc khi cây đang nở hoa rộ vì dễ gây cháy lá, rụng hoa. (Hoạt chất: copper_hydroxide; Phạm vi: Bacterial_spot; Nguồn: Tài liệu khuyến nông sử dụng thuốc gốc đồng trên rau màu)."
+  },
+  "KG-C03": {
+    "id": "KG-C03",
+    "source_file": "kg/kg.json",
+    "disease_id": "Late_blight,Early_blight,Leaf_Mold,Target_Spot",
+    "kind": "contraindication",
+    "excerpt": "Không phun đơn lẻ hoạt chất nội hấp này liên tục nhiều lần trong vụ; phải luân phiên hoạt chất khác nhóm tác động để tránh nấm kháng thuốc. (Hoạt chất: metalaxyl, azoxystrobin, difenoconazole, cymoxanil; Phạm vi: Late_blight, Early_blight, Leaf_Mold, Target_Spot; Nguồn: Khuyến cáo quản lý tính kháng thuốc trừ nấm (FRAC / Cục BVTV))."
+  },
+  "KG-C04": {
+    "id": "KG-C04",
+    "source_file": "kg/kg.json",
+    "disease_id": "Yellow_Leaf_Curl_Virus,Mosaic_virus",
+    "kind": "contraindication",
+    "excerpt": "Tuyệt đối không phun thuốc trừ nấm hay kháng sinh vi khuẩn để chữa bệnh do Virus (TYLCV, khảm lá) vì hoàn toàn không có tác dụng diệt virus; chỉ nhổ bỏ cây bệnh và kiểm soát côn trùng môi giới hoặc nguồn lây cơ học. (Hoạt chất: imidacloprid, pymetrozine; Phạm vi: Yellow_Leaf_Curl_Virus, Mosaic_virus; Nguồn: Quy trình kỹ thuật phòng trừ bệnh virus hại cà chua - Viện KHNN Việt Nam)."
+  },
+  "KG-C05": {
+    "id": "KG-C05",
+    "source_file": "kg/kg.json",
+    "disease_id": "Spider_mites",
+    "kind": "contraindication",
+    "excerpt": "Không dùng thuốc trừ nấm hoặc kháng sinh cho cây bị Nhện đỏ; không phun thuốc trừ sâu nhóm Cúc tổng hợp (Pyrethroid) liều cao vì diệt thiên địch và kích thích nhện đỏ bùng phát mạnh hơn. (Hoạt chất: abamectin, pyridaben; Phạm vi: Spider_mites; Nguồn: Khuyến nông quản lý tổng hợp (IPM) nhện đỏ hại rau)."
+  },
+  "KG-C06": {
+    "id": "KG-C06",
+    "source_file": "kg/kg.json",
+    "disease_id": "Bacterial_spot",
+    "kind": "contraindication",
+    "excerpt": "Không pha Kasugamycin với thuốc có tính kiềm mạnh; tuân thủ nghiêm ngặt thời gian cách ly trước thu hoạch. (Hoạt chất: kasugamycin; Phạm vi: Bacterial_spot; Nguồn: Hướng dẫn sử dụng kháng sinh BVTV)."
+  },
+  "KG-S01": {
+    "id": "KG-S01",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (weather): \"Mấy ngày gần đây thời tiết có mưa phùn, sương mù dày và lạnh ẩm (15–22°C) không?\" (liên quan cao: Late_blight; trung bình: Leaf_Mold, Septoria_leaf_spot)."
+  },
+  "KG-S02": {
+    "id": "KG-S02",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (weather): \"Thời tiết gần đây có nắng nóng và khô hạn kéo dài không?\" (liên quan cao: Spider_mites, Yellow_Leaf_Curl_Virus; trung bình: Mosaic_virus)."
+  },
+  "KG-S03": {
+    "id": "KG-S03",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (other): \"Vết bệnh có xuất hiện các vòng đồng tâm rõ như bia bắn (mắt bò) trên phiến lá già không?\" (liên quan cao: Early_blight; trung bình: Target_Spot)."
+  },
+  "KG-S04": {
+    "id": "KG-S04",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (other): \"Ở giữa tâm màu xám trắng của các đốm tròn nhỏ (2–4 mm) có thấy những chấm đen li ti như hạt tiêu không?\" (liên quan cao: Septoria_leaf_spot)."
+  },
+  "KG-S05": {
+    "id": "KG-S05",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (other): \"Tâm vết đốm nâu có bị khô giòn rồi nứt, thủng rách thành lỗ trên phiến lá không?\" (liên quan cao: Target_Spot)."
+  },
+  "KG-S06": {
+    "id": "KG-S06",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (other): \"Lật mặt dưới lá có thấy lớp mốc mịn màu xanh ô-liu hoặc nâu nhung (trong khi mặt trên chỉ là đốm vàng) không?\" (liên quan cao: Leaf_Mold)."
+  },
+  "KG-S07": {
+    "id": "KG-S07",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (other): \"Mặt dưới vết bệnh úng nước có viền tơ mốc trắng xám vào sáng sớm khi trời ẩm không?\" (liên quan cao: Late_blight)."
+  },
+  "KG-S08": {
+    "id": "KG-S08",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (stem): \"Trên thân hoặc cuống lá có vết cháy nâu đen kéo dài làm gãy gục cành nhanh chóng chỉ sau vài ngày không?\" (liên quan cao: Late_blight)."
+  },
+  "KG-S09": {
+    "id": "KG-S09",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (other): \"Trên quả xanh có xuất hiện các nốt đốm nhỏ hơi gồ lên, sần sùi như vảy ghẻ và có viền úng nước không?\" (liên quan cao: Bacterial_spot)."
+  },
+  "KG-S10": {
+    "id": "KG-S10",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (pest): \"Mặt dưới lá có thấy tơ nhện mỏng li ti và các chấm nhỏ di động khi soi kỹ hoặc quệt giấy trắng thấy vệt đỏ nâu không?\" (liên quan cao: Spider_mites)."
+  },
+  "KG-S11": {
+    "id": "KG-S11",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (pest): \"Khi rung nhẹ ngọn cây có thấy bọ phấn trắng nhỏ li ti bay tán loạn từ mặt dưới lá không?\" (liên quan cao: Yellow_Leaf_Curl_Virus)."
+  },
+  "KG-S12": {
+    "id": "KG-S12",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (position): \"Lá đọt non có bị nhỏ lại, dày giòn, mép lá cong cuộn ngược lên trên thành hình chiếc thìa và cây chùn đọt không?\" (liên quan cao: Yellow_Leaf_Curl_Virus)."
+  },
+  "KG-S13": {
+    "id": "KG-S13",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (position): \"Phiến lá non có các mảng xanh đậm xen lẫn xanh nhạt/vàng (loang lổ kiểu khảm) và thùy lá thu hẹp như lá dương xỉ không?\" (liên quan cao: Mosaic_virus)."
+  },
+  "KG-S14": {
+    "id": "KG-S14",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (position): \"Triệu chứng bắt đầu đầu tiên từ những lá già sát gốc rồi mới lan dần lên các tầng lá phía trên đúng không?\" (liên quan cao: Early_blight, Leaf_Mold, Septoria_leaf_spot; trung bình: Bacterial_spot, Spider_mites, Target_Spot)."
+  },
+  "KG-S15": {
+    "id": "KG-S15",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (weather): \"Cây có trồng trong nhà màng/nhà lưới kín, độ ẩm không khí rất cao (>85%) và ít thông gió không?\" (liên quan cao: Leaf_Mold; trung bình: Early_blight, Late_blight, Spider_mites, Target_Spot, Mosaic_virus)."
+  },
+  "KG-S16": {
+    "id": "KG-S16",
+    "source_file": "kg/kg.json",
+    "disease_id": "context_symptom",
+    "kind": "context_symptom",
+    "excerpt": "Câu hỏi triệu chứng phụ (other): \"Gần đây vườn có vừa thực hiện tỉa nhánh, bấm ngọn hàng loạt bằng tay/kéo mà chưa khử trùng dụng cụ không?\" (liên quan cao: Mosaic_virus; trung bình: Bacterial_spot)."
+  },
+  "SRC-01": {
+    "id": "SRC-01",
+    "source_file": "kg/SOURCES.md",
+    "disease_id": "general",
+    "kind": "reference_note",
+    "excerpt": "Thông tư 25/2024/TT-BNNPTNT (Phụ lục I) đối chiếu 12 hoạt chất hợp pháp trên rau màu/cà chua. Liều pha cụ thể phụ thuộc tên thương phẩm và hàm lượng dạng công thức (WP, SC, WG, EC, SL) nên cần đối chiếu nhãn sản phẩm thương mại đăng ký hợp pháp; thời gian cách ly tham khảo 7 ngày trên cà chua."
+  },
+  "SRC-02": {
+    "id": "SRC-02",
+    "source_file": "kg/SOURCES.md",
+    "disease_id": "general",
+    "kind": "reference_note",
+    "excerpt": "Ma trận xác suất P(s|c) của 16 triệu chứng phụ (context_symptoms) là ước lượng chuyên gia lượng hóa từ tài liệu bệnh cây, không phải tần suất thống kê đo đạc từ khảo sát đồng ruộng."
+  }
+}

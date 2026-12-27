@@ -35,16 +35,24 @@ def _post_json(url: str, payload: dict, timeout: int = 300) -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def ollama_generate(prompt: str, *, model: str | None = None, host: str | None = None) -> str:
+def ollama_chat(
+    messages: list[dict[str, str]],
+    *,
+    model: str | None = None,
+    host: str | None = None,
+    temperature: float | None = None,
+    format_json: bool = False,
+    timeout: int = 180,
+) -> str:
     model = model or ollama_chat_model()
     url = f"{_ollama_host(host)}/api/chat"
-
+    payload: dict = {"model": model, "messages": messages, "stream": False}
+    if temperature is not None:
+        payload["options"] = {"temperature": temperature}
+    if format_json:
+        payload["format"] = "json"
     try:
-        res = _post_json(
-            url,
-            {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False},
-            timeout=120,
-        )
+        res = _post_json(url, payload, timeout=timeout)
         answer = res["message"]["content"].strip()
     except OSError as exc:
         raise OllamaError(
@@ -55,6 +63,10 @@ def ollama_generate(prompt: str, *, model: str | None = None, host: str | None =
     if not answer:
         raise OllamaError("Ollama trả về câu trả lời rỗng.")
     return answer
+
+
+def ollama_generate(prompt: str, *, model: str | None = None, host: str | None = None) -> str:
+    return ollama_chat([{"role": "user", "content": prompt}], model=model, host=host, timeout=120)
 
 
 def ollama_embed(texts: list[str], model: str = "bge-m3", host: str | None = None) -> np.ndarray:

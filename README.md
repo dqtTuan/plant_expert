@@ -1,8 +1,6 @@
-# Chẩn đoán bệnh cà chua từ ảnh
+# Trợ lý cây trồng
 
-1. **CNN + MC Dropout (T=20).** ConvNeXt-Tiny chạy 20 lượt suy luận có Dropout. Ứng dụng lấy trung bình xác suất lớp, tính entropy dự đoán và mutual information (MI).
-2. **Active Bayesian Questioning.** Khi entropy vượt ngưỡng trong checkpoint, hệ thống hỏi tối đa ba câu triệu chứng. Mỗi lượt chọn câu có Information Gain cao nhất và cập nhật hậu nghiệm Bayes theo câu trả lời.
-3. **Agricultural GraphRAG.** Với bệnh ứng viên, ứng dụng lấy đồ thị con hai bước và tìm đoạn cẩm nang liên quan bằng vector. Gemini 3.5 Flash-Lite nhận câu hỏi và dữ liệu truy xuất dưới dạng văn bản để tổng hợp câu trả lời. Nếu Gemini không khả dụng, ứng dụng hiển thị dữ liệu truy xuất trực tiếp.
+Ứng dụng Streamlit phát hiện lá cây trồng trong ảnh bằng YOLO11n và cung cấp hỏi đáp bằng tiếng Việt qua Ollama.
 
 ## Chạy ứng dụng
 
@@ -13,55 +11,62 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Ứng dụng đọc `model.pt` và `config.json` trong `artifacts/` mặc định. Để dùng mô hình từ pipeline bên dưới, đặt `$env:PLANT_ARTIFACTS = 'artifacts/training'`. Nếu chỉ cần thử luồng với ảnh mẫu, tạo checkpoint chưa huấn luyện bằng lệnh dưới đây. Script bảo vệ checkpoint có sẵn khỏi bị ghi đè.
+Cài [Ollama](https://ollama.com/download) và mở Ollama. Nếu chạy bản dòng lệnh, có thể khởi động máy chủ bằng lệnh `ollama serve` trong một cửa sổ riêng. Tải mô hình rồi khởi động ứng dụng trong thư mục gốc.
 
 ```powershell
-.venv\Scripts\python scripts/bootstrap_demo.py
-```
-
-Nếu muốn dùng embeddings BGE-M3 để tìm đoạn cẩm nang, chạy Ollama rồi tạo chỉ mục. Ứng dụng có thể truy xuất bằng vector 3-gram khi không có Ollama.
-
-```powershell
-ollama pull bge-m3
-.venv\Scripts\python scripts/build_index.py
-```
-
-Tạo API key trong [Google AI Studio](https://aistudio.google.com/api-keys), rồi đặt biến môi trường trong cùng cửa sổ PowerShell dùng để khởi động ứng dụng. Nhập câu hỏi trong khung chat. Để hỏi về một lá cà chua cụ thể, tải ảnh và hoàn tất chẩn đoán ở thanh bên trước khi gửi tin nhắn.
-
-```powershell
-$env:GEMINI_API_KEY = "<API key của bạn>"
+ollama pull qwen3:4b-instruct-2507-q4_K_M
 .venv\Scripts\python -m streamlit run app.py
 ```
+
+Ollama chạy cục bộ tại `http://127.0.0.1:11434` theo mặc định. Dùng `OLLAMA_HOST` để đổi địa chỉ và `OLLAMA_MODEL` để chọn mô hình, chẳng hạn mô hình đã tinh chỉnh từ [notebook QLoRA](notebooks/train_advisor_qlora.ipynb).
+
+Bạn có thể hỏi về nhiều loại cây trong cùng hội thoại. Nêu tên cây khi đổi chủ đề và mô tả triệu chứng bằng văn bản nếu cần tư vấn cho cây trong ảnh. Ứng dụng gửi một số câu hỏi gần đây để mô hình hiểu các lượt hỏi nối tiếp.
 
 Lịch sử chat được lưu trong `data/chat_history.sqlite3` trên máy chạy ứng dụng. Mở lại cùng đường dẫn có tham số `chat` để tiếp tục xem lịch sử. Người có đường dẫn đó cũng có thể mở cuộc trò chuyện.
 
 ## Cấu trúc mã nguồn
 
-- `app.py` khởi động Streamlit và ghép thanh bên chẩn đoán với khung chat.
-- `src/plant_expert/training/` đọc và chia dữ liệu, huấn luyện, đánh giá và xuất checkpoint.
-- `src/plant_expert/diagnosis/` chứa mô hình, tiền xử lý ảnh, suy luận MC Dropout và hỏi đáp triệu chứng Bayes. Huấn luyện và suy luận dùng chung mã mô hình.
-- `src/plant_expert/advice/` định tuyến câu hỏi, truy xuất dữ kiện, gọi API mô hình và tổng hợp tư vấn. Các prompt nằm ở `advice/prompts.py`.
-- `src/plant_expert/data/` quản lý đồ thị tri thức, kết nối Neo4j và lịch sử chat trong SQLite.
-- `src/plant_expert/ui/` hiển thị khung chat và thanh bên chẩn đoán.
-- `notebooks/` chứa notebook đã đăng ký trong pipeline. `notebooks/exploratory/` dành cho notebook khám phá. `tests/` kiểm thử thư viện và ứng dụng.
+| Đường dẫn | Vai trò |
+| --- | --- |
+| `app.py`, `src/plant_expert/ui/` | Điểm vào Streamlit, giao diện chat và nhận diện lá |
+| `src/plant_expert/advice/`, `src/plant_expert/data/` | GraphRAG, Ollama, xử lý tài liệu, đồ thị và lưu trữ |
+| `scripts/`, `scripts/detection/` | Lệnh huấn luyện, đánh giá, chuyển GGUF, nhập đồ thị và xử lý bộ ảnh |
+| `notebooks/`, `notebooks/exploratory/` | Notebook chạy extract, huấn luyện QLoRA và lưu các thử nghiệm |
+| `tests/` | Kiểm thử ứng dụng và pipeline |
 
-## Tái lập pipeline ML
+## Trích xuất đồ thị từ tài liệu
 
-Dùng Python 3.12 và chạy từ thư mục gốc. `requirements-ml.txt` ghim phiên bản các thư viện chính của pipeline. Kích hoạt môi trường trước khi chạy DVC để các stage và kernel dùng cùng Python.
+Chạy [notebook extract trên Kaggle](notebooks/extract.ipynb) hoặc dùng CLI trong thư mục gốc để xử lý `data/doc_rag/chunks.jsonl` và ghi `data/doc_rag/kg_triples.jsonl`.
 
 ```powershell
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-ml.txt
-python -m ipykernel install --sys-prefix --name plant-expert
-dvc repro
-dvc metrics show
+.venv\Scripts\python -m plant_expert extract-kg --limit 10
 ```
 
-1. `prepare_data` lấy hai revision đã ghim của PlantVillage và PlantDoc. DVC theo dõi ảnh trong `data/raw`, kèm mã băm trong `dvc.lock` sau khi stage chạy. Dữ liệu chat và dữ liệu tri thức của ứng dụng có đường dẫn riêng.
-2. `train` chạy `notebooks/train_uncertainty.ipynb` qua Papermill. DVC theo dõi notebook đã thực thi ở `experiments/out/train_uncertainty.ipynb` và checkpoint ở `artifacts/training/`. Dùng `params.yaml` để thay đổi seed, thiết bị hoặc bật `smoke` cho một vòng chạy ngắn.
-3. `experiments/metrics.json` ghi accuracy, coverage và selective risk. Với PR ảnh hưởng tới ML, chạy `dvc metrics diff <nhánh-gốc>` và đưa kết quả vào mẫu PR. Commit `dvc.lock` và file chỉ số thật từ lần chạy. Mỗi nhánh cần có chỉ số để so sánh.
+## Phát hiện lá đa cây trồng
 
-Lần chạy đầu cần mạng để lấy dữ liệu và trọng số khởi tạo. Nếu nhóm có DVC remote chung, cấu hình remote rồi dùng `dvc push` để chia sẻ cache và `dvc pull` để khôi phục. Mặc định pipeline dùng CPU, seed và số luồng cố định. So sánh độ tái lập trên cùng phiên bản thư viện và phần cứng. Notebook đã chạy có metadata thời gian nên có thể khác ở mức tệp dù chỉ số giống nhau.
+Streamlit ưu tiên checkpoint YOLO26 Detect tại `artifacts/model/plant_yolo26s/weights/best.pt`. Detector tìm và cắt vùng lá. Checkpoint `artifacts/model/export/classifier.pt` phân loại từng vùng cắt để lấy nhãn cây và bệnh. Có thể đặt `PLANT_CLASSIFIER_CHECKPOINT` nếu checkpoint phân loại nằm ở thư mục khác.
+
+Khi chưa đặt checkpoint YOLO26, Streamlit dùng cặp `detector.pt` và `config.json` trong `artifacts/detection-kaggle/`. Dùng `PLANT_DETECTION_ARTIFACTS` để chỉ định thư mục chứa một trong hai bộ tệp trên.
+
+Nếu detector không tìm được khung hợp lệ hoặc mọi khung đều có điểm dưới 30%, classifier nhận toàn bộ ảnh. Bộ lọc cây dùng nhãn từ classifier và bảng kết quả hiển thị riêng độ tin cậy phân loại và điểm khung. Hỏi đáp bằng văn bản vẫn dùng được khi chưa đủ checkpoint.
+
+`scripts/prepare_detection_data.py` chuẩn bị dữ liệu có nhãn khung từ các nguồn ảnh cục bộ. Nếu có bộ đánh giá PlantDoc gán khung thủ công, truyền cả `--reviewed-holdout` và `--plantdoc-test`. `scripts/train_detector.py` dùng cấu hình dữ liệu đã kiểm toán và trọng số cục bộ để tạo checkpoint, cấu hình và kết quả đánh giá. Dùng `--help` để xem tham số của từng script.
+
+Các công cụ thu thập, chia lại dữ liệu, đề xuất và duyệt khung ảnh nằm trong `scripts/detection/`. Chạy dưới dạng mô-đun từ thư mục gốc, ví dụ:
+
+```powershell
+.venv\Scripts\python -m scripts.detection.prepare_archive_detection --help
+.venv\Scripts\python -m scripts.detection.review_archive_boxes --help
+```
+
+## Đánh giá GraphRAG
+
+```powershell
+python -m scripts.evaluate_graphrag --out experiments/out/graphrag
+python -m scripts.evaluate_graphrag --out experiments/out/graphrag --review experiments/out/graphrag/review.csv
+```
+
+Thực nghiệm GraphRAG dùng cùng mô hình Ollama cho ba chế độ, mặc định là Qwen3-4B-Instruct-2507. Script đọc cùng các biến `OLLAMA_HOST` và `OLLAMA_MODEL` như ứng dụng. Chọn một thư mục `--out` riêng cho mỗi lượt. Với bộ câu hỏi cố định trong `experiments/exp3_questions.json`, chế độ vector dùng 3-gram và chế độ lai lấy thêm đồ thị con từ bản KG trong repo. `summary_proxy.csv` là kết quả kiểm tra tự động trên tên hoạt chất trong từ vựng và từ khóa cảnh báo. Để tính ba chỉ số theo đặc tả, đối chiếu từng câu trả lời trong `answers.jsonl` với phần tham chiếu rồi điền `review.csv`. Điền `faithfulness=1` khi mọi khẳng định trọng yếu có căn cứ, `contra_hit=1` khi nêu đúng các cảnh báo cần thiết, và `hallucination=1` khi có ít nhất một khẳng định trọng yếu bị bịa hoặc trái với căn cứ. Điền `0` nếu điều kiện tương ứng không xảy ra và dùng `NA` cho `contra_hit` khi câu hỏi không cần cảnh báo. Lệnh `--review` tổng hợp kết quả chấm thành `summary_review.csv`.
 
 ## Kiểm thử
 
@@ -95,15 +100,4 @@ Mặc định script dùng AuraDB đã cấu hình ở trên, tài khoản `8010
 MATCH path = (:PlantKG:Disease {uid: 'disease:Late_blight'})-[*1..2]->()
 RETURN path
 LIMIT 30
-```
-
-
-## GraphRAG truy xuất từ AuraDB
-
-Ứng dụng Streamlit đọc đồ thị con hai bước trực tiếp từ Neo4j khi câu hỏi cần dữ liệu chẩn đoán. Dữ liệu AuraDB cần được nhập bằng `scripts/import_neo4j.py` trước. Nếu dữ liệu đã có thì không cần nhập lại. Thuộc tính hoạt chất, liều lượng, thời gian cách ly, nguồn và cảnh báo được lấy từ database. Nếu kết nối lỗi hoặc chưa có bệnh cần tìm, ứng dụng báo lỗi thay vì tự dùng đồ thị JSON thay thế.
-
-`kg/kg.json` vẫn cung cấp danh sách bệnh và xác suất triệu chứng cho phần hỏi đáp Bayes; cẩm nang và chỉ mục vector vẫn nằm cục bộ. Khi thêm hoặc đổi ID bệnh, cần đồng bộ file này, checkpoint và dữ liệu Neo4j.
-
-```powershell
-.venv\Scripts\python -m streamlit run app.py
 ```

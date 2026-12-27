@@ -1,15 +1,17 @@
 """Connect to Neo4j AuraDB; run this file to check database access."""
+from contextlib import contextmanager
 import os
+
 NEO4J_PASSWORD = ""
 
 
-def connect_neo4j(uri=None, username=None):
+def connect_neo4j(uri=None, username=None, password=None):
     """Return a verified driver. The caller must close it after use."""
     from neo4j import GraphDatabase
 
     uri = (uri or os.getenv("NEO4J_URI", 'neo4j+s://801041a7.databases.neo4j.io')).strip()
     username = username or os.getenv("NEO4J_USERNAME") or os.getenv("NEO4J_USER") or '801041a7'
-    password = os.getenv("NEO4J_PASSWORD") or NEO4J_PASSWORD
+    password = password if password is not None else (os.getenv("NEO4J_PASSWORD") or NEO4J_PASSWORD)
     if not password:
         raise ValueError("Database password cannot be empty.")
 
@@ -20,6 +22,14 @@ def connect_neo4j(uri=None, username=None):
         driver.close()
         raise
     return driver
+
+
+@contextmanager
+def neo4j_session(uri=None, username=None, password=None, database=None):
+    """Context manager yielding a verified Neo4j session."""
+    with connect_neo4j(uri=uri, username=username, password=password) as driver:
+        with driver.session(database=database or os.getenv("NEO4J_DATABASE", "neo4j")) as session:
+            yield session
 
 
 def main():

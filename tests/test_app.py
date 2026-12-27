@@ -1,108 +1,65 @@
 from pathlib import Path
-import json
-from shutil import copyfile
-import numpy as np
-import torch
-from PIL import Image
+
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from plant_expert.advice import graphrag
-from plant_expert.diagnosis import vision
-from plant_expert.data.kg import CLASSES, build_graph, load_kg
-from plant_expert.diagnosis.vision import build_model
 
-APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
+APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
 
-def test_app_without_artifacts_shows_error(tmp_path, monkeypatch):
-    monkeypatch.setenv("PLANT_ARTIFACTS", str(tmp_path))
+def test_app_supports_chat_without_detector(tmp_path, monkeypatch):
+    monkeypatch.setenv("PLANT_DETECTION_ARTIFACTS", str(tmp_path))
     monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
-    at = AppTest.from_file(APP_PATH)
-    at.run(timeout=15)
-    assert not at.exception
-    assert len(at.error) == 1
-    assert len(at.chat_input) == 1
+    monkeypatch.setenv("PLANT_USE_DOC_RAG", "0")
 
+    def generate(prompt):
+        if prompt.endswith("Câu hỏi: Trồng khoai tây bắt đầu từ đâu?"):
+            return "Hãy chọn giống khoai tây phù hợp."
+        if prompt.endswith("Câu hỏi: Còn tưới nước thì sao?"):
+            assert "Trồng khoai tây bắt đầu từ đâu?" in prompt
+            return "Hãy theo dõi độ ẩm đất."
+        return "TRUY_XUAT"
 
-def test_app_retrieves_advice_after_active_questions(tmp_path, monkeypatch):
-    app_path = tmp_path / "app.py"
-    copyfile(APP_PATH, app_path)
-    (tmp_path / "kg").mkdir()
-    copyfile(Path(APP_PATH).parent / "kg/kg.json", tmp_path / "kg/kg.json")
-    (tmp_path / "samples").mkdir()
-    Image.new("RGB", (16, 16), "green").save(tmp_path / "samples/leaf.png")
-    monkeypatch.setattr(graphrag, "disease_subgraph", lambda disease: graphrag.subgraph(
-        build_graph(load_kg(Path(APP_PATH).parent / "kg/kg.json")), disease,
-    ))
-    m = build_model(len(CLASSES), p_drop=0.3, pretrained=False)
-    torch.save(m.state_dict(), tmp_path / "model.pt")
-    cfg = {
-        "classes": CLASSES,
-        "tau": 1.5,
-        "p_drop": 0.3,
-        "img_size": 64,
-        "mean": [0.485, 0.456, 0.406],
-        "std": [0.229, 0.224, 0.225],
-        "bootstrap": True,
-    }
-    (tmp_path / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
-    monkeypatch.setenv("PLANT_ARTIFACTS", str(tmp_path))
-    monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
-    at = AppTest.from_file(str(app_path))
-    at.run(timeout=20)
-    assert not at.exception
-    assert len(at.error) == 0
+    monkeypatch.setattr(graphrag, "ollama_generate", generate)
+    app = AppTest.from_file(str(APP_PATH)).run()
+    assert not app.exception
+    assert any("detector.pt" in info.value for info in app.info)
 
-    probabilities = np.full(len(CLASSES), 0.05)
-    probabilities[CLASSES.index("Late_blight")] = 0.35
-    probabilities[CLASSES.index("Early_blight")] = 0.25
-    monkeypatch.setattr(vision, "diagnose", lambda *args: {"p_mean": probabilities, "H": 2.0, "MI": 0.1})
-    advise = graphrag.advise
+    for question, answer in [
+        ("Trồng khoai tây bắt đầu từ đâu?", "Hãy chọn giống khoai tây phù hợp."),
+        ("Còn tưới nước thì sao?", "Hãy theo dõi độ ẩm đất."),
+        ("Ảnh lá này bị gì?", "Bạn hãy mô tả cây trồng, triệu chứng và vị trí xuất hiện để mình tư vấn."),
+    ]:
+        app.chat_input[0].set_value(question).run()
+        assert not app.exception
+        assert app.chat_message[-1].markdown[0].value == answer
 
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    monkeypatch.setattr(graphrag, "gemini_generate", lambda _: "TRUY_XUAT")
-    monkeypatch.setattr(graphrag, "advise", lambda q, disease, kg, graph, _: advise(
-        q, disease, kg, graph, None,
-    ))
-
-    at.selectbox[0].select_index(0).run()
-    assert any("Information Gain" in caption.value for caption in at.caption)
-    for _ in range(3):
-        at.button[-1].click().run()
-        assert not at.exception
-    at.chat_input[0].set_value("Cach xu ly?").run()
-    assert not at.exception
-    assert len(at.chat_message) == 2
-    assert len(at.expander) == 1
-    assert any("Gemini" in caption.value for caption in at.caption)
-
-    def unavailable_graph(_disease):
-        raise ValueError("Không tìm thấy bệnh trong Neo4j")
-
-    monkeypatch.setattr(graphrag, "disease_subgraph", unavailable_graph)
-    at.chat_input[0].set_value("Cach xu ly?").run()
-    assert not at.exception
-    assert "Neo4j" in at.chat_message[-1].markdown[0].value
-
-    def answer_general_question(prompt):
-        assert prompt.endswith("Câu hỏi: 2 + 2 bằng bao nhiêu?")
-        assert "Mancozeb" not in prompt
-        return "2 + 2 bằng 4."
-
-    monkeypatch.setattr(graphrag, "gemini_generate", answer_general_question)
-    for question, answer in [("Xin chào!", "Xin chào!"), ("2 + 2 bằng bao nhiêu?", "2 + 2 bằng 4.")]:
-        at.chat_input[0].set_value(question).run()
-        assert not at.exception
-        assert not at.error
-        assert not at.chat_message[-1].expander
-        assert at.chat_message[-1].markdown[0].value == answer
-
-    reopened = AppTest.from_file(str(app_path))
-    reopened.query_params["chat"] = at.query_params["chat"]
+    reopened = AppTest.from_file(str(APP_PATH))
+    reopened.query_params["chat"] = app.query_params["chat"]
     reopened.run()
     assert not reopened.exception
-    assert len(reopened.chat_message) == 8
-    assert reopened.chat_message[-1].markdown[0].value == "2 + 2 bằng 4."
+    assert len(reopened.chat_message) == 6
+    assert not AppTest.from_file(str(APP_PATH)).run().chat_message
 
-    separate = AppTest.from_file(str(app_path)).run()
-    assert not separate.chat_message
+
+@pytest.mark.parametrize("has_classifier", [True, False])
+def test_app_requires_both_models_for_leaf_images(tmp_path, monkeypatch, has_classifier):
+    monkeypatch.setenv("PLANT_DETECTION_ARTIFACTS", str(tmp_path))
+    monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
+    classifier = tmp_path / "classifier.pt"
+    monkeypatch.setenv("PLANT_CLASSIFIER_CHECKPOINT", str(classifier))
+    (tmp_path / "detector.pt").touch()
+    (tmp_path / "config.json").touch()
+    if has_classifier:
+        classifier.touch()
+
+    app = AppTest.from_file(str(APP_PATH)).run()
+    assert not app.exception
+    if has_classifier:
+        assert app.get("file_uploader")[0].label == "Tải ảnh cây trồng"
+        assert all("Phân loại" not in option.label for option in app.checkbox)
+    else:
+        assert not app.get("file_uploader")
+        assert any("classifier.pt" in info.value for info in app.info)
+    assert len(app.chat_input) == 1
