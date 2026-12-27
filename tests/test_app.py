@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from plant_expert.advice import graphrag
@@ -42,13 +43,23 @@ def test_app_supports_chat_without_detector(tmp_path, monkeypatch):
     assert not AppTest.from_file(str(APP_PATH)).run().chat_message
 
 
-def test_app_shows_detector_when_artifacts_exist(tmp_path, monkeypatch):
+@pytest.mark.parametrize("has_classifier", [True, False])
+def test_app_requires_both_models_for_leaf_images(tmp_path, monkeypatch, has_classifier):
     monkeypatch.setenv("PLANT_DETECTION_ARTIFACTS", str(tmp_path))
     monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
+    classifier = tmp_path / "classifier.pt"
+    monkeypatch.setenv("PLANT_CLASSIFIER_CHECKPOINT", str(classifier))
     (tmp_path / "detector.pt").touch()
     (tmp_path / "config.json").touch()
+    if has_classifier:
+        classifier.touch()
 
     app = AppTest.from_file(str(APP_PATH)).run()
     assert not app.exception
-    assert app.get("file_uploader")[0].label == "Tải ảnh cây trồng"
+    if has_classifier:
+        assert app.get("file_uploader")[0].label == "Tải ảnh cây trồng"
+        assert all("Phân loại" not in option.label for option in app.checkbox)
+    else:
+        assert not app.get("file_uploader")
+        assert any("classifier.pt" in info.value for info in app.info)
     assert len(app.chat_input) == 1

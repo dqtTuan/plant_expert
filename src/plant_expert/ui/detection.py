@@ -1,7 +1,8 @@
-"""Crop detection from a local YOLO11 checkpoint."""
+"""Detect crop leaves and optionally classify each detected region."""
 
 import html
 import json
+import re
 from pathlib import Path
 from threading import Lock
 
@@ -46,11 +47,13 @@ CONDITION_NAMES = {
     "early_leaf_spot": "Đốm lá sớm",
     "esca_black_measles": "Esca",
     "flea_beetle": "Dấu hiệu bọ nhảy",
+    "gray_leaf_spot": "Đốm lá xám",
     "haunglongbing_citrus_greening": "Vàng lá gân xanh (HLB)",
     "insects_eaten_leaf": "Lá bị côn trùng ăn",
     "late_blight": "Mốc sương",
     "late_leaf_spot": "Đốm lá muộn",
     "leaf_blight_isariopsis_leaf_spot": "Cháy lá Isariopsis",
+    "leaf_blight": "Cháy lá",
     "leaf_mold": "Mốc lá",
     "leaf_scorch": "Cháy lá",
     "leaf_spot": "Đốm lá",
@@ -64,17 +67,52 @@ CONDITION_NAMES = {
     "target_spot": "Đốm vòng Target Spot",
     "yellow_leaf_curl_virus": "Xoăn vàng lá",
     "yellow_vein_mosaic_virus": "Khảm vàng gân lá",
+    "yellow_virus": "Virus vàng lá",
 }
+
+GENERIC_LEAF_LABELS = {"leaf", "leaves", "plant_leaf", "plant_leaves"}
+NON_DISEASE_CONDITIONS = {CONDITION_NAMES["healthy"], CONDITION_NAMES["leaf"]}
+CROP_ALIASES = {
+    "bell_pepper": "pepper_bell", "cherry": "cherry_including_sour",
+    "corn": "corn_maize", "soyabean": "soybean",
+}
+CONDITION_ALIASES = {"scab": "apple_scab", "mold": "leaf_mold", "two_spotted_spider_mites": "spider_mites"}
 
 
 def _display_label(label):
-    key = label.lower().replace(" ", "_")
+    if "___" in label:
+        return _display_classifier_label(label)
+    key = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+    for alias, crop in CROP_ALIASES.items():
+        if (key == alias or key.startswith(alias + "_")) and not key.startswith(crop + "_"):
+            key = crop + key[len(alias):]
+            break
+    if key in GENERIC_LEAF_LABELS:
+        return "Chưa xác định", CONDITION_NAMES["leaf"]
+    if key in CROP_NAMES:
+        return CROP_NAMES[key], CONDITION_NAMES["leaf"]
     for crop, name in CROP_NAMES.items():
         prefix = crop + "_"
         if key.startswith(prefix):
             condition = key[len(prefix):]
+            if condition not in CONDITION_NAMES:
+                condition = condition.removesuffix("_leaf")
+            if condition not in CONDITION_NAMES:
+                condition = condition.removeprefix("leaf_")
+                condition = CONDITION_ALIASES.get(condition, condition)
             return name, CONDITION_NAMES.get(condition, condition.replace("_", " "))
     return "Chưa xác định", label.replace("_", " ")
+
+
+def _display_classifier_label(label):
+    crop, _, condition = label.partition("___")
+    crop = re.sub(r"[^a-z0-9]+", "_", crop.lower()).strip("_")
+    condition = re.sub(r"[^a-z0-9]+", "_", condition.lower()).strip("_")
+    if crop == "tomato":
+        condition = condition.removeprefix("tomato_")
+    if condition == "spider_mites_two_spotted_spider_mite":
+        condition = "spider_mites"
+    return _display_label(f"{crop}_{condition}")
 
 
 def _caption_font(size):
@@ -99,7 +137,49 @@ def load_detector(directory: Path, checkpoint_modified: int, config_modified: in
     return model, config, Lock()
 
 
-def detect_image(model, config, image, *, expected_crop=None):
+@st.cache_resource
+def load_yolo26_detector(checkpoint: Path, checkpoint_modified: int):
+    from ultralytics import YOLO
+
+    model = YOLO(str(checkpoint))
+    architecture = Path(getattr(model.model, "yaml", {}).get("yaml_file") or "").stem
+    if model.task != "detect" or not re.fullmatch(r"yolo26[nslmx]", architecture):
+        raise ValueError("best.pt cần là checkpoint YOLO26 Detect.")
+    has_leaf_labels = any(
+        re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") in GENERIC_LEAF_LABELS
+        or (_display_label(name)[0] != "Chưa xác định" and re.search(r"[_ -]", name))
+        for name in model.names.values()
+    )
+    if not has_leaf_labels:
+        raise ValueError("Checkpoint không có nhãn lá hoặc bệnh cây. Hãy dùng best.pt đã train với dataset detection.")
+    config = {
+        "architecture": architecture,
+        "classes": model.names,
+        "imgsz": model.overrides.get("imgsz") or 640,
+        "confidence": 0.15,
+        "iou": 0.70,
+    }
+    return model, config, Lock()
+
+
+def find_yolo26_checkpoint(directory: Path) -> Path | None:
+    for path in (directory / "weights/best.pt", directory / "best.pt"):
+        if path.is_file():
+            return path
+    return None
+
+
+@st.cache_resource
+def load_classifier(checkpoint: Path, checkpoint_modified: int):
+    from ultralytics import YOLO
+
+    model = YOLO(str(checkpoint))
+    if model.task != "classify":
+        raise ValueError("Checkpoint phân loại cần dùng mô hình YOLO Classification.")
+    return model, Lock()
+
+
+def detect_image(model, config, image, *, classifier, expected_crop=None):
     model_image = image
     method = config.get("background_removal")
     if method:
@@ -110,29 +190,50 @@ def detect_image(model, config, image, *, expected_crop=None):
         model_image, _ = remove_leaf_background(image)
     result = model.predict(model_image, imgsz=config["imgsz"], conf=config["confidence"],
                            iou=config["iou"], rect=False, verbose=False)[0]
+    regions = []
+    for box in result.boxes:
+        x0, y0, x1, y1 = map(int, box.xyxy[0].tolist())
+        bounds = (max(0, x0), max(0, y0), min(image.width, x1), min(image.height, y1))
+        if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
+            continue
+        regions.append((bounds, float(box.conf.item())))
+
+    labels = {i: _display_classifier_label(label) for i, label in classifier.names.items()}
+    classified = []
+    for start in range(0, len(regions), 16):
+        batch = regions[start:start + 16]
+        crops = [image.crop(bounds) for bounds, _ in batch]
+        predictions = classifier.predict(crops, imgsz=224, verbose=False)
+        for (bounds, box_confidence), prediction in zip(batch, predictions, strict=True):
+            crop, condition = labels[prediction.probs.top1]
+            if expected_crop is not None and crop != expected_crop:
+                continue
+            confidence = float(prediction.probs.top1conf.item())
+            classified.append((bounds, box_confidence, crop, condition, confidence))
+
+    classified.sort(key=lambda leaf: (leaf[3] not in NON_DISEASE_CONDITIONS, leaf[4]), reverse=True)
     overlay = image.copy()
     draw = ImageDraw.Draw(overlay)
     width = max(2, round(min(image.size) / 220))
     font = _caption_font(max(12, round(min(image.size) / 30)))
     rows = []
-    for box in result.boxes:
-        crop, condition = _display_label(result.names[int(box.cls.item())])
-        if expected_crop is not None and crop != expected_crop:
-            continue
-        confidence = float(box.conf.item())
-        x0, y0, x1, y1 = map(int, box.xyxy[0].tolist())
-        draw.rectangle((x0, y0, x1, y1), outline="#21df9a", width=width)
-        caption = f"{crop} · {confidence:.0%}"
+    for bounds, box_confidence, crop, condition, confidence in classified:
+        x0, y0, _, _ = bounds
+        draw.rectangle(bounds, outline="#21df9a", width=width)
+        caption = f"{crop} · {condition} · {confidence:.0%}"
         caption_width = draw.textlength(caption, font=font)
         position = (max(2, min(x0 + 2, image.width - caption_width - 2)), y0 + 2)
         draw.rectangle(draw.textbbox(position, caption, font=font), fill="#123229")
         draw.text(position, caption, fill="white", font=font)
-        rows.append({"Cây trồng": crop, "Tình trạng dự đoán": condition, "Độ tin cậy": f"{confidence:.1%}"})
+        rows.append({
+            "Cây trồng": crop, "Tình trạng dự đoán": condition,
+            "Độ tin cậy": f"{confidence:.1%}", "Điểm khung": f"{box_confidence:.1%}",
+        })
     return overlay, rows
 
 
 def _render_detection_summary(top: dict) -> None:
-    is_healthy = top["Tình trạng dự đoán"] in {"Lá khỏe", "Phát hiện lá"}
+    is_healthy = top["Tình trạng dự đoán"] in NON_DISEASE_CONDITIONS
     card_cls = "healthy" if is_healthy else "alert"
     st.markdown(
         f"""
@@ -155,15 +256,16 @@ def _render_detection_summary(top: dict) -> None:
     )
 
 
-def render_detection(directory: Path):
+def render_detection(directory: Path, *, classifier_path: Path):
     checkpoint, configuration = (directory / name for name in ("detector.pt", "config.json"))
+    yolo26_checkpoint = find_yolo26_checkpoint(directory)
     render_panel_header(
         "Soi bệnh qua ảnh lá",
         "Mỗi khung đánh dấu một phiến lá hoặc lá chét nhìn thấy trong ảnh để hỗ trợ chẩn đoán.",
     )
     upload = st.file_uploader("Tải ảnh cây trồng", type=["jpg", "jpeg", "png"], key="crop_detection")
+    st.session_state.pop("last_detection", None)
     if upload is None:
-        st.session_state.pop("last_detection", None)
         st.markdown(
             """
             <div class="photo-guide">
@@ -185,24 +287,38 @@ def render_detection(directory: Path):
         st.error("Không đọc được ảnh. Hãy chọn ảnh JPEG hoặc PNG hợp lệ.")
         return
     try:
-        model, config, lock = load_detector(directory, checkpoint.stat().st_mtime_ns,
-                                           configuration.stat().st_mtime_ns)
+        if yolo26_checkpoint is not None:
+            model, config, lock = load_yolo26_detector(yolo26_checkpoint, yolo26_checkpoint.stat().st_mtime_ns)
+        else:
+            model, config, lock = load_detector(directory, checkpoint.stat().st_mtime_ns,
+                                               configuration.stat().st_mtime_ns)
     except (OSError, ValueError) as exc:
         st.error(f"Không nạp được mô hình phát hiện. {exc}")
         return
-    supported_crops = sorted({_display_label(label)[0] for label in config["classes"].values()} - {"Chưa xác định"})
+    try:
+        classifier, classifier_lock = load_classifier(classifier_path, classifier_path.stat().st_mtime_ns)
+    except (OSError, ValueError, RuntimeError) as exc:
+        st.error(f"Không nạp được mô hình phân loại. {exc}")
+        return
+    crops = {_display_classifier_label(label)[0] for label in classifier.names.values()}
     expected_crop = st.selectbox(
         "Loại cây trong ảnh",
-        [None, *supported_crops],
+        [None, *sorted(crops - {"Chưa xác định"})],
         format_func=lambda crop: crop or "Tự nhận diện",
         key="detection_expected_crop",
-        help="Nếu bạn biết tên cây, chọn để chỉ hiển thị các khung mà mô hình dự đoán thuộc cây đó.",
+        help="Lọc kết quả theo loại cây do mô hình phân loại dự đoán.",
     )
-    with st.spinner("Đang phân tích ảnh lá…"), lock:
-        overlay, rows = detect_image(model, config, source, expected_crop=expected_crop)
+    try:
+        with st.spinner("Đang phân tích ảnh lá…"), lock, classifier_lock:
+            overlay, rows = detect_image(
+                model, config, source, expected_crop=expected_crop, classifier=classifier,
+            )
+    except (ValueError, OSError, RuntimeError) as exc:
+        st.error(f"Không phân tích được ảnh lá. {exc}")
+        return
     st.image(overlay, width="stretch")
     if rows:
-        top = max(rows, key=lambda r: float(r["Độ tin cậy"].rstrip("%")))
+        top = rows[0]
         _render_detection_summary(top)
         st.dataframe(rows, hide_index=True, width="stretch")
         st.session_state["last_detection"] = {
@@ -212,8 +328,6 @@ def render_detection(directory: Path):
             "rows": rows,
         }
     elif expected_crop is not None:
-        st.session_state.pop("last_detection", None)
         st.info(f"Không có khung nào được dự đoán là {expected_crop} ở ngưỡng phát hiện hiện tại.")
     else:
-        st.session_state.pop("last_detection", None)
         st.info("Không có đối tượng nào vượt ngưỡng phát hiện.")

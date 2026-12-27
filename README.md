@@ -44,9 +44,11 @@ Chạy [notebook extract trên Kaggle](notebooks/extract.ipynb) hoặc dùng CLI
 
 ## Phát hiện lá đa cây trồng
 
-Streamlit mặc định dùng checkpoint YOLO11n đã huấn luyện với 38 lớp trong `artifacts/detection-kaggle/`. Thư mục cần có cả `detector.pt` và `config.json` từ cùng một lượt huấn luyện. Nếu dùng checkpoint YOLO11n ở nơi khác, đặt `PLANT_DETECTION_ARTIFACTS` thành đường dẫn tới thư mục chứa cặp tệp đó trước khi chạy Streamlit.
+Streamlit ưu tiên checkpoint YOLO26 Detect tại `artifacts/model/plant_yolo26s/weights/best.pt`. Detector tìm và cắt vùng lá. Checkpoint `artifacts/model/export/classifier.pt` phân loại từng vùng cắt để lấy nhãn cây và bệnh. Có thể đặt `PLANT_CLASSIFIER_CHECKPOINT` nếu checkpoint phân loại nằm ở thư mục khác.
 
-YOLO11n vẽ khung quanh các lá nhìn thấy, kèm tên cây, tình trạng dự đoán và độ tin cậy. Hỏi đáp vẫn dùng được khi chưa cài checkpoint.
+Khi chưa đặt checkpoint YOLO26, Streamlit dùng cặp `detector.pt` và `config.json` trong `artifacts/detection-kaggle/`. Dùng `PLANT_DETECTION_ARTIFACTS` để chỉ định thư mục chứa một trong hai bộ tệp trên.
+
+Giao diện lọc theo nhãn cây từ classifier và hiển thị riêng độ tin cậy phân loại và điểm khung. Hỏi đáp bằng văn bản vẫn dùng được khi chưa đủ checkpoint.
 
 `scripts/prepare_detection_data.py` chuẩn bị dữ liệu có nhãn khung từ các nguồn ảnh cục bộ. Nếu có bộ đánh giá PlantDoc gán khung thủ công, truyền cả `--reviewed-holdout` và `--plantdoc-test`. `scripts/train_detector.py` dùng cấu hình dữ liệu đã kiểm toán và trọng số cục bộ để tạo checkpoint, cấu hình và kết quả đánh giá. Dùng `--help` để xem tham số của từng script.
 

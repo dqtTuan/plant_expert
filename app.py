@@ -7,7 +7,7 @@ import streamlit as st
 
 from plant_expert.data.doc_config import load_doc_settings
 from plant_expert.ui.chat import render_chat
-from plant_expert.ui.detection import render_detection
+from plant_expert.ui.detection import find_yolo26_checkpoint, render_detection
 from plant_expert.ui.theme import (
     inject_farmer_theme,
     render_hero_banner,
@@ -31,9 +31,16 @@ st.set_page_config(
 )
 inject_farmer_theme()
 
-detector_dir = Path(os.environ.get("PLANT_DETECTION_ARTIFACTS", ROOT / "artifacts/detection-kaggle"))
+yolo26_dir = ROOT / "artifacts/model/plant_yolo26s"
+default_detector_dir = yolo26_dir if find_yolo26_checkpoint(yolo26_dir) else ROOT / "artifacts/detection-kaggle"
+detector_dir = Path(os.environ.get("PLANT_DETECTION_ARTIFACTS", default_detector_dir))
+classifier_path = Path(os.environ.get("PLANT_CLASSIFIER_CHECKPOINT", ROOT / "artifacts/model/export/classifier.pt"))
 chat_path = Path(os.environ.get("PLANT_CHAT_DB", ROOT / "data/chat_history.sqlite3"))
-has_detector = all((detector_dir / name).is_file() for name in ("detector.pt", "config.json"))
+has_detector = find_yolo26_checkpoint(detector_dir) is not None or all(
+    (detector_dir / name).is_file() for name in ("detector.pt", "config.json")
+)
+has_classifier = classifier_path.is_file()
+has_image_pipeline = has_detector and has_classifier
 has_doc_rag = settings.vectors_path.exists() or settings.neo4j_configured
 default_use_rag = os.getenv("PLANT_USE_DOC_RAG", "1").strip() != "0" and has_doc_rag
 
@@ -43,7 +50,7 @@ with st.sidebar:
     st.markdown('<div class="sidebar-section-label">Nguồn tri thức</div>', unsafe_allow_html=True)
     render_status_cards(
         [
-            ("YOLO11n Nhận diện lá", has_detector, "Sẵn sàng", "Chưa có model"),
+            ("YOLO nhận diện lá", has_image_pipeline, "Sẵn sàng", "Chưa đủ model"),
             ("17 PDF Kỹ thuật", settings.vectors_path.exists(), "Sẵn sàng", "Chưa lập chỉ mục"),
             ("Tomato KG (TT 25/2024)", (ROOT / "kg/kg.json").exists(), "Sẵn sàng", "Thiếu dữ liệu"),
             ("Neo4j AuraDB", settings.neo4j_configured, "Đã kết nối", "Chạy cục bộ"),
@@ -80,7 +87,7 @@ with st.sidebar:
     )
 
 render_hero_banner(
-    has_detector=has_detector,
+    has_detector=has_image_pipeline,
     use_doc_rag=use_doc_rag,
     crop_choice=crop_choice,
 )
@@ -89,16 +96,20 @@ left_col, right_col = st.columns([4.2, 7.8], gap="large")
 
 with left_col:
     with st.container(border=True):
-        if has_detector:
-            render_detection(detector_dir)
+        if has_image_pipeline:
+            render_detection(detector_dir, classifier_path=classifier_path)
         else:
+            st.session_state.pop("last_detection", None)
             render_panel_header(
                 "Soi bệnh qua ảnh lá",
                 "Tải ảnh lá cây trồng để nhận diện loại cây và dấu hiệu bệnh hại.",
             )
-            st.info(
-                f"Để bật phát hiện lá bằng YOLO11n, hãy đặt detector.pt và config.json trong {detector_dir}."
-            )
+            if not has_detector:
+                st.info(
+                    f"Để bật phát hiện lá, đặt weights/best.pt đã huấn luyện hoặc cặp detector.pt và config.json trong {detector_dir}."
+                )
+            if not has_classifier:
+                st.info(f"Đặt checkpoint phân loại lá tại {classifier_path}.")
             st.markdown(
                 """
                 <div class="photo-guide">
