@@ -1,7 +1,6 @@
 """Detect crop leaves and optionally classify each detected region."""
 
 import html
-import json
 import re
 from pathlib import Path
 from threading import Lock
@@ -123,19 +122,6 @@ def _caption_font(size):
         except OSError:
             continue
     return ImageFont.load_default()
-
-
-@st.cache_resource
-def load_detector(directory: Path, checkpoint_modified: int, config_modified: int):
-    from ultralytics import YOLO
-
-    config = json.loads((directory / "config.json").read_text(encoding="utf-8"))
-    if config.get("task") != "detect" or config.get("architecture") != "yolo11n":
-        raise ValueError("Cấu hình cần dùng YOLO11n ở chế độ phát hiện đối tượng.")
-    model = YOLO(str(directory / "detector.pt"), task="detect")
-    if model.task != "detect" or dict(model.names) != {int(i): name for i, name in config["classes"].items()}:
-        raise ValueError("Nhãn của checkpoint và cấu hình không khớp.")
-    return model, config, Lock()
 
 
 @st.cache_resource
@@ -262,7 +248,6 @@ def _render_detection_summary(top: dict) -> None:
 
 
 def render_detection(directory: Path, *, classifier_path: Path):
-    checkpoint, configuration = (directory / name for name in ("detector.pt", "config.json"))
     yolo26_checkpoint = find_yolo26_checkpoint(directory)
     render_panel_header(
         "Soi bệnh qua ảnh lá",
@@ -291,12 +276,11 @@ def render_detection(directory: Path, *, classifier_path: Path):
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         st.error("Không đọc được ảnh. Hãy chọn ảnh JPEG hoặc PNG hợp lệ.")
         return
+    if yolo26_checkpoint is None:
+        st.error(f"Không tìm thấy checkpoint YOLO26 Detect (weights/best.pt hoặc best.pt) trong {directory}.")
+        return
     try:
-        if yolo26_checkpoint is not None:
-            model, config, lock = load_yolo26_detector(yolo26_checkpoint, yolo26_checkpoint.stat().st_mtime_ns)
-        else:
-            model, config, lock = load_detector(directory, checkpoint.stat().st_mtime_ns,
-                                               configuration.stat().st_mtime_ns)
+        model, config, lock = load_yolo26_detector(yolo26_checkpoint, yolo26_checkpoint.stat().st_mtime_ns)
     except (OSError, ValueError) as exc:
         st.error(f"Không nạp được mô hình phát hiện. {exc}")
         return

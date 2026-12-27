@@ -31,14 +31,11 @@ st.set_page_config(
 )
 inject_farmer_theme()
 
-yolo26_dir = ROOT / "artifacts/model/plant_yolo26s"
-default_detector_dir = yolo26_dir if find_yolo26_checkpoint(yolo26_dir) else ROOT / "artifacts/detection-kaggle"
+default_detector_dir = ROOT / "artifacts/model/detector/plant_yolo26s"
 detector_dir = Path(os.environ.get("PLANT_DETECTION_ARTIFACTS", default_detector_dir))
-classifier_path = Path(os.environ.get("PLANT_CLASSIFIER_CHECKPOINT", ROOT / "artifacts/model/export/classifier.pt"))
+classifier_path = Path(os.environ.get("PLANT_CLASSIFIER_CHECKPOINT", ROOT / "artifacts/model/classifier/export/classifier.pt"))
 chat_path = Path(os.environ.get("PLANT_CHAT_DB", ROOT / "data/chat_history.sqlite3"))
-has_detector = find_yolo26_checkpoint(detector_dir) is not None or all(
-    (detector_dir / name).is_file() for name in ("detector.pt", "config.json")
-)
+has_detector = find_yolo26_checkpoint(detector_dir) is not None
 has_classifier = classifier_path.is_file()
 has_image_pipeline = has_detector and has_classifier
 has_doc_rag = settings.vectors_path.exists() or settings.neo4j_configured
@@ -106,7 +103,7 @@ with left_col:
             )
             if not has_detector:
                 st.info(
-                    f"Để bật phát hiện lá, đặt weights/best.pt đã huấn luyện hoặc cặp detector.pt và config.json trong {detector_dir}."
+                    f"Để bật phát hiện lá, đặt checkpoint YOLO26 Detect (weights/best.pt hoặc best.pt) trong {detector_dir}."
                 )
             if not has_classifier:
                 st.info(f"Đặt checkpoint phân loại lá tại {classifier_path}.")

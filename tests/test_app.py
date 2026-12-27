@@ -24,7 +24,7 @@ def test_app_supports_chat_without_detector(tmp_path, monkeypatch):
     monkeypatch.setattr(graphrag, "ollama_generate", generate)
     app = AppTest.from_file(str(APP_PATH)).run()
     assert not app.exception
-    assert any("detector.pt" in info.value for info in app.info)
+    assert any("best.pt" in info.value for info in app.info)
 
     for question, answer in [
         ("Trồng khoai tây bắt đầu từ đâu?", "Hãy chọn giống khoai tây phù hợp."),
@@ -49,8 +49,7 @@ def test_app_requires_both_models_for_leaf_images(tmp_path, monkeypatch, has_cla
     monkeypatch.setenv("PLANT_CHAT_DB", str(tmp_path / "chat.sqlite3"))
     classifier = tmp_path / "classifier.pt"
     monkeypatch.setenv("PLANT_CLASSIFIER_CHECKPOINT", str(classifier))
-    (tmp_path / "detector.pt").touch()
-    (tmp_path / "config.json").touch()
+    (tmp_path / "best.pt").touch()
     if has_classifier:
         classifier.touch()
 

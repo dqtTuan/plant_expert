@@ -1,0 +1,11 @@
+{
+  "id": "tuandinh28/kg-triple-extraction",
+  "title": "KG Triple Extraction",
+  "code_file": "doc_rag.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": ["tuandinh28/kg"]
+}
