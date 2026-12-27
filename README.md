@@ -48,7 +48,7 @@ Streamlit ưu tiên checkpoint YOLO26 Detect tại `artifacts/model/plant_yolo26
 
 Khi chưa đặt checkpoint YOLO26, Streamlit dùng cặp `detector.pt` và `config.json` trong `artifacts/detection-kaggle/`. Dùng `PLANT_DETECTION_ARTIFACTS` để chỉ định thư mục chứa một trong hai bộ tệp trên.
 
-Giao diện lọc theo nhãn cây từ classifier và hiển thị riêng độ tin cậy phân loại và điểm khung. Hỏi đáp bằng văn bản vẫn dùng được khi chưa đủ checkpoint.
+Nếu detector không tìm được khung hợp lệ hoặc mọi khung đều có điểm dưới 30%, classifier nhận toàn bộ ảnh. Bộ lọc cây dùng nhãn từ classifier và bảng kết quả hiển thị riêng độ tin cậy phân loại và điểm khung. Hỏi đáp bằng văn bản vẫn dùng được khi chưa đủ checkpoint.
 
 `scripts/prepare_detection_data.py` chuẩn bị dữ liệu có nhãn khung từ các nguồn ảnh cục bộ. Nếu có bộ đánh giá PlantDoc gán khung thủ công, truyền cả `--reviewed-holdout` và `--plantdoc-test`. `scripts/train_detector.py` dùng cấu hình dữ liệu đã kiểm toán và trọng số cục bộ để tạo checkpoint, cấu hình và kết quả đánh giá. Dùng `--help` để xem tham số của từng script.
 

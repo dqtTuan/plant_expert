@@ -72,6 +72,7 @@ CONDITION_NAMES = {
 
 GENERIC_LEAF_LABELS = {"leaf", "leaves", "plant_leaf", "plant_leaves"}
 NON_DISEASE_CONDITIONS = {CONDITION_NAMES["healthy"], CONDITION_NAMES["leaf"]}
+MIN_CROP_CONFIDENCE = 0.30
 CROP_ALIASES = {
     "bell_pepper": "pepper_bell", "cherry": "cherry_including_sour",
     "corn": "corn_maize", "soyabean": "soybean",
@@ -197,12 +198,14 @@ def detect_image(model, config, image, *, classifier, expected_crop=None):
         if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
             continue
         regions.append((bounds, float(box.conf.item())))
+    if not any(score >= MIN_CROP_CONFIDENCE for _, score in regions):
+        regions = [(None, None)]
 
     labels = {i: _display_classifier_label(label) for i, label in classifier.names.items()}
     classified = []
     for start in range(0, len(regions), 16):
         batch = regions[start:start + 16]
-        crops = [image.crop(bounds) for bounds, _ in batch]
+        crops = [image if bounds is None else image.crop(bounds) for bounds, _ in batch]
         predictions = classifier.predict(crops, imgsz=224, verbose=False)
         for (bounds, box_confidence), prediction in zip(batch, predictions, strict=True):
             crop, condition = labels[prediction.probs.top1]
@@ -218,16 +221,18 @@ def detect_image(model, config, image, *, classifier, expected_crop=None):
     font = _caption_font(max(12, round(min(image.size) / 30)))
     rows = []
     for bounds, box_confidence, crop, condition, confidence in classified:
-        x0, y0, _, _ = bounds
-        draw.rectangle(bounds, outline="#21df9a", width=width)
-        caption = f"{crop} · {condition} · {confidence:.0%}"
-        caption_width = draw.textlength(caption, font=font)
-        position = (max(2, min(x0 + 2, image.width - caption_width - 2)), y0 + 2)
-        draw.rectangle(draw.textbbox(position, caption, font=font), fill="#123229")
-        draw.text(position, caption, fill="white", font=font)
+        if bounds is not None:
+            x0, y0, _, _ = bounds
+            draw.rectangle(bounds, outline="#21df9a", width=width)
+            caption = f"{crop} · {condition} · {confidence:.0%}"
+            caption_width = draw.textlength(caption, font=font)
+            position = (max(2, min(x0 + 2, image.width - caption_width - 2)), y0 + 2)
+            draw.rectangle(draw.textbbox(position, caption, font=font), fill="#123229")
+            draw.text(position, caption, fill="white", font=font)
         rows.append({
             "Cây trồng": crop, "Tình trạng dự đoán": condition,
-            "Độ tin cậy": f"{confidence:.1%}", "Điểm khung": f"{box_confidence:.1%}",
+            "Độ tin cậy": f"{confidence:.1%}",
+            "Điểm khung": f"{box_confidence:.1%}" if box_confidence is not None else "—",
         })
     return overlay, rows
 
@@ -328,6 +333,4 @@ def render_detection(directory: Path, *, classifier_path: Path):
             "rows": rows,
         }
     elif expected_crop is not None:
-        st.info(f"Không có khung nào được dự đoán là {expected_crop} ở ngưỡng phát hiện hiện tại.")
-    else:
-        st.info("Không có đối tượng nào vượt ngưỡng phát hiện.")
+        st.info(f"Không có kết quả phân loại nào khớp với {expected_crop}.")

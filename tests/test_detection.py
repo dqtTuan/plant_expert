@@ -61,6 +61,31 @@ def test_classifier_receives_all_valid_leaf_crops():
     assert rows[0]["Độ tin cậy"] == "96.0%"
 
 
+@pytest.mark.parametrize("box_scores", [(), (.22, .29)])
+def test_classifier_uses_full_image_when_no_box_is_reliable(box_scores):
+    image = Image.new("RGB", (80, 60), "green")
+    boxes = [
+        SimpleNamespace(conf=torch.tensor(score), xyxy=torch.tensor([[5, 5, 25, 25]]))
+        for score in box_scores
+    ]
+    model = SimpleNamespace(predict=lambda *_, **__: [SimpleNamespace(boxes=boxes)])
+
+    def classify(images, **_):
+        assert len(images) == 1 and images[0] is image
+        return [SimpleNamespace(probs=SimpleNamespace(top1=0, top1conf=torch.tensor(.92)))]
+
+    classifier = SimpleNamespace(names={0: "Apple___Apple_scab"}, predict=classify)
+    config = {"imgsz": 640, "confidence": .15, "iou": .7}
+
+    overlay, rows = detect_image(model, config, image, classifier=classifier)
+
+    assert overlay.tobytes() == image.tobytes()
+    assert rows == [{
+        "Cây trồng": "Táo", "Tình trạng dự đoán": "Ghẻ táo",
+        "Độ tin cậy": "92.0%", "Điểm khung": "—",
+    }]
+
+
 def test_disease_predictions_are_ranked_before_healthy_leaves():
     boxes = [
         SimpleNamespace(conf=torch.tensor(.9), xyxy=torch.tensor([[x, 5, x + 25, 35]]))
