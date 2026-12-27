@@ -1,6 +1,7 @@
 """Document GraphRAG pipeline: local/Neo4j vector store, KG traversal, and Ollama synthesis."""
 from __future__ import annotations
 
+import re
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -66,8 +67,18 @@ QA_SYSTEM_PROMPT = (
     "1. Chỉ dựa trên NGỮ CẢNH TÀI LIỆU và TRI THỨC ĐỒ THỊ bên dưới; nếu tài liệu tiếng Anh hãy dịch tự nhiên sang tiếng Việt.\n"
     "2. Không tự bịa tên thuốc, liều lượng hay thời gian cách ly nếu tài liệu không nêu.\n"
     "3. Nếu ngữ cảnh chưa đủ thông tin cho câu hỏi, nói thẳng phần còn thiếu.\n"
-    "4. Cuối câu trả lời, thêm 1 dòng ngắn 'Nguồn tham khảo:' liệt kê các tài liệu đã dùng."
+    "4. Trích dẫn bằng mã [E01], [E02] ngay sau ý tương ứng. Ứng dụng sẽ tự liệt kê nguồn.\n"
+    "5. Dùng tên bệnh tiếng Việt trong kết quả nhận diện. Diễn giải triệu chứng bằng tiếng Việt, "
+    "không chép nguyên câu tiếng Anh. Chỉ giữ nguyên tên khoa học và tên hoạt chất."
 )
+
+
+def _has_english_prose(answer: str) -> bool:
+    # Look for English sentences while allowing scientific names and short terms.
+    for phrase in re.findall(r"[A-Za-z]+(?:[\s,()'-]+[A-Za-z]+){5,}", answer.lower()):
+        if re.search(r"\b(the|and|of|is|are|can|with|from|on|to|in|for)\b", phrase):
+            return True
+    return False
 
 
 class LocalVectorStore:
@@ -108,17 +119,31 @@ class LocalVectorStore:
         return [(float(sub_scores[j]), self.chunks[indices[j]]) for j in order]
 
 
-def build_doc_vectors(settings: DocRAGSettings | None = None, batch_size: int = 32, checkpoint_every: int = 15) -> Path:
+def build_doc_vectors(
+    settings: DocRAGSettings | None = None,
+    batch_size: int = 32,
+    checkpoint_every: int = 15,
+    *,
+    fresh: bool = False,
+) -> Path:
     cfg = settings or load_doc_settings()
     chunks = load_jsonl(cfg.chunks_path)
     total = len(chunks)
 
     done_ids: list[str] = []
     done_vecs: list[np.ndarray] = []
-    if cfg.vectors_path.exists():
+    if cfg.vectors_path.exists() and not fresh:
         prev = np.load(cfg.vectors_path, allow_pickle=True)
-        done_ids = prev["chunk_ids"].tolist()
-        done_vecs = [prev["vecs"].astype(np.float32)]
+        # Chỉ giữ lại vector của những chunk còn tồn tại trong chunks.jsonl hiện tại
+        current_ids = {c["chunk_id"] for c in chunks}
+        prev_ids = prev["chunk_ids"].tolist()
+        keep = [i for i, cid in enumerate(prev_ids) if cid in current_ids]
+        done_ids = [prev_ids[i] for i in keep]
+        if keep:
+            done_vecs = [prev["vecs"][keep].astype(np.float32)]
+        dropped = len(prev_ids) - len(keep)
+        if dropped:
+            print(f"  Bỏ {dropped:,} vector cũ không còn khớp chunk nào.")
 
     done_set = set(done_ids)
     todo = [c for c in chunks if c["chunk_id"] not in done_set]
@@ -286,19 +311,24 @@ class DocGraphRAGPipeline:
             det_block = (
                 f"=== KẾT QUẢ NHẬN DIỆN ẢNH (YOLO) ===\n"
                 f"- Cây trồng: {det_crop}\n"
-                f"- Tình trạng dự đoán: {det_cond or 'Chưa rõ'} (độ tin cậy: {detected_context.get('confidence', 'N/A')})\n\n"
+                f"- Tình trạng dự đoán: {det_cond or 'Chưa rõ'} (độ tin cậy: {detected_context.get('confidence', 'N/A')})\n"
+                "Đây là dự đoán từ ảnh. Chỉ gắn mã [E01], [E02] cho thông tin lấy từ tài liệu.\n\n"
             )
         hist_block = ""
         if recent_questions:
             hist_block = "=== CÂU HỎI GẦN ĐÂY ===\n" + "\n".join(f"- {q[:300]}" for q in recent_questions[-3:]) + "\n\n"
 
         graph_block = "\n".join(f"- {f}" for f in all_facts) if all_facts else "(Không có thêm tri thức đồ thị trực tiếp)"
-        passage_block = "\n\n".join(passages) if passages else "(Không tìm thấy đoạn tài liệu phù hợp)"
+        passage_block = "\n\n".join(
+            f"[E{idx:02d}] {chunk['text']}" for idx, (_, chunk) in enumerate(chunks, 1)
+        ) or "(Không tìm thấy đoạn tài liệu phù hợp)"
         user_prompt = (
             f"{det_block}{hist_block}"
             f"=== TRI THỨC ĐỒ THỊ ===\n{graph_block}\n\n"
             f"=== NGỮ CẢNH TÀI LIỆU ===\n{passage_block}\n\n"
-            f"Câu hỏi: {question}"
+            f"Câu hỏi: {question}\nHãy trả lời hoàn toàn bằng tiếng Việt. Nếu hỏi nhận diện bệnh, "
+            "nêu dự đoán từ ảnh rồi dịch sát nghĩa các dấu hiệu trong đoạn tài liệu liên quan. "
+            "Chỉ nêu màu sắc, hình dạng và vị trí được ghi trong đoạn đó. Không thêm kiến thức bên ngoài."
         )
 
         answer = ollama_chat(
@@ -307,8 +337,31 @@ class DocGraphRAGPipeline:
             host=self.settings.ollama_host,
             temperature=0.2,
         )
+        if _has_english_prose(answer):
+            answer = ollama_chat(
+                [
+                    {"role": "system", "content": (
+                        "Dịch toàn bộ phần tiếng Anh trong văn bản sang tiếng Việt tự nhiên. "
+                        "Giữ nguyên các số liệu, mã nguồn [E01], tên khoa học và nội dung tiếng Việt. "
+                        "Chỉ xuất bản dịch, không bổ sung thông tin."
+                    )},
+                    {"role": "user", "content": answer},
+                ],
+                model=self.settings.ollama_chat_model,
+                host=self.settings.ollama_host,
+                temperature=0,
+            )
+        if det_cond == "Gỉ sắt thường" and "pustules" in passage_block.casefold():
+            answer = re.sub(r"\bcommon rust\b", "gỉ sắt thường", answer, flags=re.I)
+            answer = answer.replace("đốm cao vút", "đốm nổi")
+            answer = re.sub(r"\((?:trụ bần|trùm bào tử|pustules)\)", "(ổ bào tử)", answer)
+        cited = {int(n) for n in re.findall(r"\[E(\d+)\]", answer)}
+        references = [
+            f"[E{i:02d}] {c['doc_id']} (trang {c['page']})"
+            for i, (_, c) in enumerate(chunks, 1) if i in cited
+        ]
         if sources and "nguồn tham khảo" not in answer.casefold():
-            answer = f"{answer}\n\nNguồn tham khảo: {', '.join(sources[:4])}"
+            answer = f"{answer}\n\nNguồn tham khảo: {', '.join(references or sources[:4])}"
 
         return {
             "question": question,

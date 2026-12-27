@@ -1,10 +1,13 @@
 -e .
 torch
 torchvision
+ultralytics==8.4.253
+opencv-python
 numpy
 networkx
 neo4j>=5
 streamlit
 pillow
-scikit-learn
+pypdf
+python-docx
 pytest

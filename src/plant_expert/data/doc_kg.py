@@ -4,7 +4,9 @@ from __future__ import annotations
 import json
 import re
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 from pathlib import Path
 
 import numpy as np
@@ -109,7 +111,10 @@ def extract_kg(
     limit: int = 0,
     lang: str = "all",
     crop: str | None = None,
+    workers: int = 1,
 ) -> Path:
+    if workers < 1:
+        raise ValueError("workers phải lớn hơn hoặc bằng 1")
     cfg = settings or load_doc_settings()
     chunks = load_jsonl(cfg.chunks_path)
     if lang != "all":
@@ -126,46 +131,56 @@ def extract_kg(
     if not todo:
         return cfg.triples_path
 
+    def extract_chunk(chunk: dict) -> dict:
+        user_msg = (
+            f"Tài liệu: {chunk['doc_id']} (trang {chunk['page']}, cây gợi ý: {chunk['crop_hint']})\n\n"
+            f"Đoạn văn:\n{chunk['text']}"
+        )
+        try:
+            raw = ollama_chat(
+                [{"role": "system", "content": EXTRACT_SYSTEM_PROMPT}, {"role": "user", "content": user_msg}],
+                model=cfg.ollama_chat_model,
+                host=cfg.ollama_host,
+                temperature=0.0,
+                format_json=True,
+            )
+            entities, relations = parse_and_validate(raw)
+            status = "ok"
+        except OllamaError as exc:
+            print(f"  ⚠️  Lỗi tại {chunk['chunk_id']}: {exc}")
+            entities, relations, status = [], [], "error"
+        return {
+            "chunk_id": chunk["chunk_id"],
+            "doc_id": chunk["doc_id"],
+            "page": chunk["page"],
+            "crop_hint": chunk["crop_hint"],
+            "status": status,
+            "entities": entities,
+            "relations": relations,
+        }
+
+    def results():
+        if workers == 1:
+            yield from map(extract_chunk, todo)
+            return
+        remaining = iter(todo)
+        with ThreadPoolExecutor(max_workers=min(workers, len(todo))) as pool:
+            pending = deque(pool.submit(extract_chunk, chunk) for chunk in islice(remaining, workers))
+            for chunk in remaining:
+                row = pending.popleft().result()
+                pending.append(pool.submit(extract_chunk, chunk))
+                yield row
+            for future in pending:
+                yield future.result()
+
     total_ent = total_rel = 0
     t0 = time.time()
     with cfg.triples_path.open("a", encoding="utf-8") as fout:
-        for idx, chunk in enumerate(todo, start=1):
-            user_msg = (
-                f"Tài liệu: {chunk['doc_id']} (trang {chunk['page']}, cây gợi ý: {chunk['crop_hint']})\n\n"
-                f"Đoạn văn:\n{chunk['text']}"
-            )
-            try:
-                raw = ollama_chat(
-                    [{"role": "system", "content": EXTRACT_SYSTEM_PROMPT}, {"role": "user", "content": user_msg}],
-                    model=cfg.ollama_chat_model,
-                    host=cfg.ollama_host,
-                    temperature=0.0,
-                    format_json=True,
-                )
-                entities, relations = parse_and_validate(raw)
-                status = "ok"
-            except OllamaError as exc:
-                print(f"  ⚠️  Lỗi tại {chunk['chunk_id']}: {exc}")
-                entities, relations, status = [], [], "error"
-
-            fout.write(
-                json.dumps(
-                    {
-                        "chunk_id": chunk["chunk_id"],
-                        "doc_id": chunk["doc_id"],
-                        "page": chunk["page"],
-                        "crop_hint": chunk["crop_hint"],
-                        "status": status,
-                        "entities": entities,
-                        "relations": relations,
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
+        for idx, row in enumerate(results(), start=1):
+            fout.write(json.dumps(row, ensure_ascii=False) + "\n")
             fout.flush()
-            total_ent += len(entities)
-            total_rel += len(relations)
+            total_ent += len(row["entities"])
+            total_rel += len(row["relations"])
             if idx % 10 == 0 or idx == len(todo):
                 rate = idx / max(time.time() - t0, 0.1)
                 print(f"  [{idx}/{len(todo)}] +{total_ent} ent, +{total_rel} rel | {rate:.2f} chunk/s")

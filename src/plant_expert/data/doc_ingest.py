@@ -1,6 +1,7 @@
 """Document ingestion with Semantic Chunking (bge-m3 cosine breakpoints) and Recursive fallback."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -31,27 +32,98 @@ CROP_HINTS = [
     ("tao", "Táo"),
 ]
 
+# Tên thư mục con (vd: pdf_chinh_thuc/ca_chua/...) -> cây trồng
+FOLDER_CROP_HINTS = {
+    "ca_chua": "Cà chua",
+    "khoai_tay": "Khoai tây",
+    "ot_chuong": "Ớt chuông",
+    "anh_dao": "Anh đào",
+    "dau_tay": "Dâu tây",
+    "bi": "Bí đỏ",
+    "bi_do": "Bí đỏ",
+    "dao": "Đào",
+    "nho": "Nho",
+    "ngo": "Ngô",
+    "ngo_bap": "Ngô",
+    "cam": "Cam",
+    "tao": "Táo",
+}
+
+# Từ khóa tiếng Anh trong tên file (vd: tomato_leaf_mold_uiuc_vi.pdf)
+EN_CROP_HINTS = [
+    ("tomato", "Cà chua"),
+    ("potato", "Khoai tây"),
+    ("pepper", "Ớt chuông"),
+    ("cherry", "Anh đào"),
+    ("strawberry", "Dâu tây"),
+    ("squash", "Bí đỏ"),
+    ("cucurbit", "Bí đỏ"),
+    ("peach", "Đào"),
+    ("grape", "Nho"),
+    ("corn", "Ngô"),
+    ("citrus", "Cam"),
+    ("apple", "Táo"),
+]
+
+# Dòng banner do bước dịch PDF chèn vào đầu trang 1
+BANNER_RE = re.compile(r"^\s*Bản dịch tiếng Việt\s*[—\-–]\s*Tài liệu gốc:.*$", re.M)
+SENT_END_RE = re.compile(r"[.!?:;…。)\]\"”]$")
+
 VI_CHARS_RE = re.compile(r"[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]", re.I)
+
+
+def _merge_soft_wraps(lines: list[str]) -> list[str]:
+    """Nối các dòng bị ngắt giữa câu (do PDF xuống dòng theo bề rộng trang).
+
+    Chỉ nối khi dòng trước chưa kết thúc câu VÀ dòng sau bắt đầu bằng chữ thường,
+    nên tiêu đề, gạch đầu dòng và dòng bảng (bắt đầu bằng số/chữ hoa) được giữ nguyên.
+    """
+    out: list[str] = []
+    for ln in lines:
+        if (
+            out
+            and ln
+            and out[-1]
+            and not SENT_END_RE.search(out[-1])
+            and (ln[0].islower() or ln[0] in "(,")
+        ):
+            out[-1] = f"{out[-1]} {ln}"
+        else:
+            out.append(ln)
+    return out
 
 
 def clean_text(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")
-    text = re.sub(r"([A-Za-z])-\n([A-Za-z])", r"\1\2", text)
+    text = BANNER_RE.sub("", text)
+    text = re.sub(r"([A-Za-zÀ-ỹ])-\n([A-Za-zÀ-ỹ])", r"\1\2", text)
     lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in text.split("\n")]
+    lines = _merge_soft_wraps(lines)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
-def infer_crop_hint(filename: str) -> str:
+def infer_crop_hint(filename: str, folder: str | None = None) -> str:
+    """Đoán cây trồng: ưu tiên tên thư mục con, rồi token tiếng Việt, rồi từ khóa tiếng Anh."""
+    if folder:
+        hit = FOLDER_CROP_HINTS.get(folder.strip().lower())
+        if hit:
+            return hit
     stem = f"_{Path(filename).stem.lower()}_"
     if "_cam_nang_" in stem and "_cam_greening_" not in stem:
         stem = stem.replace("_cam_nang_", "_")
     for token, label in CROP_HINTS:
         if f"_{token}_" in stem:
             return label
+    for token, label in EN_CROP_HINTS:
+        if token in stem:
+            return label
     return "Chung"
 
 
 def infer_lang(filename: str, sample_text: str) -> str:
+    stem = Path(filename).stem
+    if stem.lower().endswith("_vi"):
+        return "vi"  # bản dịch tiếng Việt (kể cả EN_..._vi.pdf)
     upper = filename.upper()
     if upper.startswith("VN_"):
         return "vi"
@@ -223,14 +295,59 @@ def semantic_chunk_text(
     )
 
 
+def discover_documents(roots: tuple[Path, ...] | list[Path]) -> list[dict]:
+    """Quét mọi thư mục tài liệu, bỏ bản gốc tiếng Anh nếu đã có bản `_vi`, loại file trùng nội dung
+    (cùng cây trồng) và gán doc_id duy nhất."""
+    multi = len(roots) > 1
+    docs: list[dict] = []
+    seen_hash: dict[tuple[str, str], str] = {}
+    used_ids: set[str] = set()
+
+    for root in roots:
+        if not root.exists():
+            print(f"  ⚠️  Bỏ qua thư mục không tồn tại: {root}")
+            continue
+        files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS)
+        for path in files:
+            if not path.stem.lower().endswith("_vi") and path.with_name(f"{path.stem}_vi{path.suffix}").exists():
+                continue  # đã có bản dịch tiếng Việt -> dùng bản dịch
+            rel_in_root = path.relative_to(root).as_posix()
+            rel = f"{root.name}/{rel_in_root}" if multi else rel_in_root
+            folder = path.parent.name if path.parent != root else None
+            crop = infer_crop_hint(path.name, folder)
+
+            digest = hashlib.sha1(path.read_bytes()).hexdigest()
+            if (digest, crop) in seen_hash:
+                print(f"  ↩️  Bỏ file trùng nội dung: {rel} (= {seen_hash[(digest, crop)]})")
+                continue
+            seen_hash[(digest, crop)] = rel
+
+            base = re.sub(r"_vi$", "", path.stem, flags=re.I)
+            doc_id = base
+            if doc_id in used_ids:
+                doc_id = f"{path.parent.name}__{base}"
+            n = 2
+            while doc_id in used_ids:
+                doc_id = f"{path.parent.name}__{base}_{n}"
+                n += 1
+            used_ids.add(doc_id)
+            docs.append({"path": path, "rel": rel, "doc_id": doc_id, "crop": crop})
+    return docs
+
+
 def run_ingest(settings: DocRAGSettings | None = None, *, method: str | None = None) -> Path:
     cfg = settings or load_doc_settings()
     chunk_method = (method or cfg.chunking_method).strip().lower()
     cfg.data_dir.mkdir(parents=True, exist_ok=True)
 
-    files = sorted(p for p in cfg.docs_dir.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS)
-    if not files:
-        raise SystemExit(f"Không tìm thấy tài liệu hợp lệ trong {cfg.docs_dir}")
+    roots = cfg.all_docs_dirs
+    print("Thư mục tài liệu:")
+    for r in roots:
+        print(f"  - {r}")
+    docs = discover_documents(roots)
+    if not docs:
+        raise SystemExit(f"Không tìm thấy tài liệu hợp lệ trong {', '.join(map(str, roots))}")
+    files = docs
 
     print(f"=== INGEST TÀI LIỆU (method={chunk_method} | max={cfg.chunk_size} | min={cfg.semantic_min_size}) ===")
     embed_fn = lambda texts: ollama_embed(texts, model=cfg.ollama_embed_model, host=cfg.ollama_host)
@@ -239,12 +356,14 @@ def run_ingest(settings: DocRAGSettings | None = None, *, method: str | None = N
     read_count = 0
     t0 = time.time()
 
-    for f_idx, path in enumerate(files, start=1):
-        rel = str(path.relative_to(cfg.docs_dir))
-        doc_id = path.stem
-        crop = infer_crop_hint(path.name)
+    for f_idx, doc in enumerate(files, start=1):
+        path = doc["path"]
+        rel = doc["rel"]
+        doc_id = doc["doc_id"]
+        crop = doc["crop"]
         pages = read_document_pages(path)
         if not pages:
+            print(f"  [{f_idx}/{len(files)}] {path.name:<55} | ⚠️  không trích được chữ (PDF scan?)")
             continue
         read_count += 1
         lang = infer_lang(path.name, pages[0][1])

@@ -1,11 +1,13 @@
 .venv/
+.venv-gpu/
 artifacts/
 /data/
 __pycache__/
 *.pyc
+*.log
 kg/index.npz
 .superpowers/
 experiments/out/
-experiments/answers_sim.csv
 .pytest_cache/
 *.egg-info/
+.env

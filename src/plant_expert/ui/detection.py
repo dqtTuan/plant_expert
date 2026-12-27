@@ -1,11 +1,14 @@
 """Crop detection from a local YOLO11 checkpoint."""
 
+import html
 import json
 from pathlib import Path
 from threading import Lock
 
 import streamlit as st
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
+
+from plant_expert.ui.theme import render_panel_header
 
 
 CROP_NAMES = {
@@ -37,6 +40,7 @@ CONDITION_NAMES = {
     "black_rot": "Thối đen",
     "cedar_apple_rust": "Gỉ sắt tuyết tùng–táo",
     "cercospora_leaf_spot_gray_leaf_spot": "Đốm lá xám Cercospora",
+    "common_rust": "Gỉ sắt thường",
     "downy_mildew": "Sương mai",
     "early_blight": "Đốm vòng sớm",
     "early_leaf_spot": "Đốm lá sớm",
@@ -127,13 +131,52 @@ def detect_image(model, config, image, *, expected_crop=None):
     return overlay, rows
 
 
+def _render_detection_summary(top: dict) -> None:
+    is_healthy = top["Tình trạng dự đoán"] in {"Lá khỏe", "Phát hiện lá"}
+    card_cls = "healthy" if is_healthy else "alert"
+    st.markdown(
+        f"""
+        <div class="detect-summary">
+            <div class="detect-card">
+                <div class="detect-label">Cây trồng</div>
+                <div class="detect-value">{html.escape(top['Cây trồng'])}</div>
+            </div>
+            <div class="detect-card {card_cls}">
+                <div class="detect-label">Chẩn đoán chính</div>
+                <div class="detect-value">{html.escape(top['Tình trạng dự đoán'])}</div>
+            </div>
+            <div class="detect-card">
+                <div class="detect-label">Độ tin cậy</div>
+                <div class="detect-value">{html.escape(top['Độ tin cậy'])}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_detection(directory: Path):
     checkpoint, configuration = (directory / name for name in ("detector.pt", "config.json"))
-    st.header("Phát hiện lá cây trồng")
-    st.caption("Mỗi khung đánh dấu một phiến lá hoặc lá chét nhìn thấy trong ảnh.")
+    render_panel_header(
+        "Soi bệnh qua ảnh lá",
+        "Mỗi khung đánh dấu một phiến lá hoặc lá chét nhìn thấy trong ảnh để hỗ trợ chẩn đoán.",
+    )
     upload = st.file_uploader("Tải ảnh cây trồng", type=["jpg", "jpeg", "png"], key="crop_detection")
     if upload is None:
         st.session_state.pop("last_detection", None)
+        st.markdown(
+            """
+            <div class="photo-guide">
+                <div class="photo-guide-title">Lưu ý khi chụp ảnh lá</div>
+                <ul>
+                    <li>Chụp rõ vết đốm, mảng mốc hoặc phần lá biến màu ở cự ly gần.</li>
+                    <li>Ưu tiên ánh sáng ban ngày, tránh ngược nắng hoặc bóng tay che lá.</li>
+                    <li>Sau khi nhận diện, ngữ cảnh bệnh sẽ tự động gắn sang khung hỏi đáp bên cạnh.</li>
+                </ul>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         return
     try:
         with Image.open(upload) as image:
@@ -155,12 +198,13 @@ def render_detection(directory: Path):
         key="detection_expected_crop",
         help="Nếu bạn biết tên cây, chọn để chỉ hiển thị các khung mà mô hình dự đoán thuộc cây đó.",
     )
-    with st.spinner("Đang tìm đối tượng trong ảnh…"), lock:
+    with st.spinner("Đang phân tích ảnh lá…"), lock:
         overlay, rows = detect_image(model, config, source, expected_crop=expected_crop)
-    st.image(overlay)
+    st.image(overlay, width="stretch")
     if rows:
-        st.dataframe(rows, hide_index=True)
         top = max(rows, key=lambda r: float(r["Độ tin cậy"].rstrip("%")))
+        _render_detection_summary(top)
+        st.dataframe(rows, hide_index=True, width="stretch")
         st.session_state["last_detection"] = {
             "crop": top["Cây trồng"],
             "condition": top["Tình trạng dự đoán"],

@@ -76,6 +76,12 @@ class DocRAGSettings:
     semantic_min_size: int
     top_k_vector: int
     graph_hops: int
+    docs_dirs: tuple[Path, ...] = ()
+
+    @property
+    def all_docs_dirs(self) -> tuple[Path, ...]:
+        """Tất cả thư mục tài liệu (DOCS_DIR có thể chứa nhiều đường dẫn, ngăn cách bằng ';')."""
+        return self.docs_dirs or (self.docs_dir,)
 
     @property
     def chunks_path(self) -> Path:
@@ -104,8 +110,11 @@ def load_doc_settings(env_path: Path = DEFAULT_ENV_PATH) -> DocRAGSettings:
     host = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").strip().rstrip("/")
     if "://" not in host:
         host = f"http://{host}"
+    raw_dirs = os.getenv("DOCS_DIR", r"D:\plant_detect\tai_lieu_benh_cay")
+    docs_dirs = tuple(Path(p.strip().strip('"')) for p in raw_dirs.split(";") if p.strip())
     return DocRAGSettings(
-        docs_dir=Path(os.getenv("DOCS_DIR", r"D:\plant_detect\tai_lieu_benh_cay")),
+        docs_dir=docs_dirs[0],
+        docs_dirs=docs_dirs,
         data_dir=Path(os.getenv("DOC_RAG_DATA_DIR", str(DEFAULT_DATA_DIR))),
         ollama_host=host,
         ollama_chat_model=os.getenv("OLLAMA_CHAT_MODEL", os.getenv("OLLAMA_MODEL", "plant-qwen:latest")).strip(),
