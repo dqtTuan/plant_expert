@@ -170,17 +170,18 @@ def build_doc_vectors(
 class LocalGraphStore:
     def __init__(self, triples_path: Path):
         self.chunk_entities: dict[str, set[str]] = defaultdict(set)
-        self.edges: dict[str, list[tuple[str, str, str, str]]] = defaultdict(list)
+        self.edges: dict[str, list[tuple[str, str, str, str, str]]] = defaultdict(list)
         for rec in load_jsonl(triples_path):
             cid = rec["chunk_id"]
             for e in rec.get("entities", []):
                 self.chunk_entities[cid].add(e["name"].casefold())
             for r in rec.get("relations", []):
-                edge = (r["source"], r["rel"], r["target"], r.get("note", ""))
+                crop = r.get("crop_hint", rec.get("crop_hint")) or ""
+                edge = (r["source"], r["rel"], r["target"], r.get("note", ""), crop)
                 self.edges[r["source"].casefold()].append(edge)
                 self.edges[r["target"].casefold()].append(edge)
 
-    def get_facts(self, chunk_ids: list[str], query: str, max_facts: int = 12) -> list[str]:
+    def get_facts(self, chunk_ids: list[str], query: str, max_facts: int = 12, *, crop_hint: str | None = None) -> list[str]:
         seeds: set[str] = set()
         for cid in chunk_ids:
             seeds.update(self.chunk_entities.get(cid, set()))
@@ -191,8 +192,11 @@ class LocalGraphStore:
 
         facts: list[str] = []
         seen: set[tuple[str, str, str]] = set()
-        for s in seeds:
-            for src, rel, tgt, note in self.edges.get(s, []):
+        crop_key = (crop_hint or "").strip().casefold()
+        for s in sorted(seeds):
+            for src, rel, tgt, note, crop in self.edges.get(s, []):
+                if crop_key and crop.strip().casefold() != crop_key:
+                    continue
                 key = (src.casefold(), rel, tgt.casefold())
                 if key in seen:
                     continue
@@ -217,7 +221,7 @@ class DocGraphRAGPipeline:
         if self._local_graph is None:
             self._local_graph = LocalGraphStore(self.settings.triples_path)
 
-    def _retrieve_neo4j(self, query: str, top_k: int, mode: str) -> tuple[list[tuple[float, dict]], list[str]]:
+    def _retrieve_neo4j(self, query: str, top_k: int, mode: str, crop_hint: str | None = None) -> tuple[list[tuple[float, dict]], list[str]]:
         qv = ollama_embed([query], model=self.settings.ollama_embed_model, host=self.settings.ollama_host)[0].tolist()
         chunks: list[tuple[float, dict]] = []
         facts: list[str] = []
@@ -242,10 +246,14 @@ class DocGraphRAGPipeline:
                     MATCH (c:LabChunk)<-[:MENTIONED_IN]-(e:LabEntity)
                     WHERE c.chunk_id IN $cids
                     MATCH (e)-[r]->(nb:LabEntity)
+                    OPTIONAL MATCH (origin:LabChunk {chunk_id: r.chunk_id})
+                    WITH e, r, nb, origin
+                    WHERE $crop = '' OR coalesce(r.crop_key, toLower(trim(origin.crop_hint)), '') = $crop
                     RETURN DISTINCT e.name AS src, type(r) AS rel, nb.name AS tgt, coalesce(r.note, '') AS note
                     LIMIT 15
                     """,
                     cids=[c["chunk_id"] for _, c in chunks],
+                    crop=(crop_hint or "").strip().casefold(),
                 )
                 for row in gres:
                     line = f"{row['src']} — {REL_VI.get(row['rel'], row['rel'])} — {row['tgt']}"
@@ -265,13 +273,13 @@ class DocGraphRAGPipeline:
         k = top_k or self.settings.top_k_vector
         if self.use_neo4j:
             try:
-                return self._retrieve_neo4j(query, k, mode)
+                return self._retrieve_neo4j(query, k, mode, crop_hint)
             except Exception:
                 self.backend = "local (fallback)"
         self._ensure_local()
         assert self._local_vec is not None and self._local_graph is not None
         chunks = self._local_vec.search(query, top_k=k, crop_hint=crop_hint, settings=self.settings)
-        facts = self._local_graph.get_facts([c["chunk_id"] for _, c in chunks], query) if mode == "hybrid" else []
+        facts = self._local_graph.get_facts([c["chunk_id"] for _, c in chunks], query, crop_hint=crop_hint) if mode == "hybrid" else []
         return chunks, facts
 
     def ask(

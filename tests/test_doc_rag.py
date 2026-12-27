@@ -17,6 +17,7 @@ from plant_expert.data.doc_ingest import (
     split_sentences,
 )
 from plant_expert.data.doc_kg import parse_and_validate
+from plant_expert.data.doc_kg_rules import build_rules, extract_chunk
 
 
 def test_infer_crop_hint_and_lang():
@@ -135,3 +136,40 @@ def test_local_vector_and_graph_stores(tmp_path: Path, monkeypatch):
     gstore = LocalGraphStore(triples)
     facts = gstore.get_facts(["c1"], "mốc sương")
     assert any("Mốc sương" in f and "Cà chua" in f for f in facts)
+
+
+def test_local_graph_uses_the_crops_scope_for_shared_disease_names(tmp_path):
+    path = tmp_path / "kg_triples.jsonl"
+    records = [
+        {
+            "chunk_id": "c1",
+            "crop_hint": "Nho",
+            "entities": [{"name": "Bệnh phấn trắng", "type": "Disease"}],
+            "relations": [
+                {"source": "Bệnh phấn trắng", "rel": "HAS_SYMPTOM", "target": "Đốm vàng úa"},
+                {"source": "Bệnh phấn trắng", "rel": "HAS_SYMPTOM", "target": "Lá biến dạng", "crop_hint": "Anh đào"},
+            ],
+        },
+    ]
+    path.write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in records), encoding="utf-8")
+    graph = LocalGraphStore(path)
+    facts = graph.get_facts(["c1"], "Bệnh phấn trắng", crop_hint="Anh đào")
+    assert len(facts) == 1 and "Lá biến dạng" in facts[0]
+
+
+def test_rule_extraction_rejects_question_and_requires_reviewed_evidence():
+    names, rules = build_rules()
+    chunk = {
+        "chunk_id": "tomato_bacterial_spot_uw_madison::p001_c02",
+        "doc_id": "tomato_bacterial_spot_uw_madison",
+        "page": 1,
+        "crop_hint": "Cà chua",
+        "text": "Triệu chứng của bệnh đốm vi khuẩn như thế nào?",
+    }
+    scope = "Bệnh đốm vi khuẩn", "title"
+    assert extract_chunk(chunk, names, rules, scope)["relations"] == []
+    chunk["text"] += " Trên lá, bệnh xuất hiện dưới dạng các vết tròn nhỏ (đường kính nhỏ hơn ⅛ inch), đôi khi có dạng úng nước."
+    relations = extract_chunk(chunk, names, rules, scope)["relations"]
+    assert len(relations) == 1
+    assert relations[0]["reviewed"] and relations[0]["crop_hint"] == "Cà chua"
+    assert relations[0]["evidence"] in chunk["text"]

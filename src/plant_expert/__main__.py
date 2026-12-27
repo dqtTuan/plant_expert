@@ -5,12 +5,14 @@ import argparse
 import shutil
 import sys
 import time
+from pathlib import Path
 
 from plant_expert.advice.doc_eval import run_doc_eval
 from plant_expert.advice.doc_rag import DocGraphRAGPipeline, build_doc_vectors, check_doc_connections
 from plant_expert.data.doc_config import load_doc_settings
 from plant_expert.data.doc_ingest import run_ingest
 from plant_expert.data.doc_kg import extract_kg, push_to_neo4j
+from plant_expert.data.doc_kg_rules import extract_kg_rules
 
 
 def run_reindex(method: str | None, push: bool) -> None:
@@ -52,6 +54,10 @@ def main() -> int:
     p_kg.add_argument("--lang", choices=("all", "vi", "en"), default="all")
     p_kg.add_argument("--crop", type=str, default=None)
 
+    p_rules = sub.add_parser("extract-kg-rules", help="Tạo kg_triples.jsonl từ các mẫu câu tiếng Việt")
+    p_rules.add_argument("--output", type=Path, help="Đường dẫn JSONL khác để kiểm tra kết quả")
+    p_rules.add_argument("--replace", action="store_true", help="Sao lưu tệp cũ trước khi thay thế")
+
     p_push = sub.add_parser("push-neo4j", help="Đẩy LabChunk + Vector Index + KG lên Neo4j AuraDB")
     p_push.add_argument("--clear", action="store_true", help="Xóa dữ liệu LabChunk/LabEntity cũ trước khi nạp")
 
@@ -77,6 +83,11 @@ def main() -> int:
         if args.workers < 1:
             p_kg.error("--workers phải lớn hơn hoặc bằng 1")
         extract_kg(limit=args.limit, lang=args.lang, crop=args.crop, workers=args.workers)
+    elif args.cmd == "extract-kg-rules":
+        try:
+            extract_kg_rules(output=args.output, replace=args.replace)
+        except (FileExistsError, ValueError) as exc:
+            p_rules.error(str(exc))
     elif args.cmd == "push-neo4j":
         push_to_neo4j(clear_lab=args.clear)
     elif args.cmd == "ask":

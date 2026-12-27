@@ -245,7 +245,11 @@ def push_to_neo4j(settings: DocRAGSettings | None = None, *, clear_lab: bool = F
             for r in rec.get("relations", []):
                 s_uid, t_uid = local_uid.get(r["source"].casefold()), local_uid.get(r["target"].casefold())
                 if r["rel"] in ALLOWED_RELS and s_uid and t_uid:
-                    rels_by_type[r["rel"]].append({"s_uid": s_uid, "t_uid": t_uid, "note": r.get("note", ""), "chunk_id": cid})
+                    crop = r.get("crop_hint", rec.get("crop_hint")) or ""
+                    rels_by_type[r["rel"]].append({
+                        "s_uid": s_uid, "t_uid": t_uid, "note": r.get("note", ""), "chunk_id": cid,
+                        "crop_key": crop.strip().casefold(),
+                    })
 
         for etype, uid_map in entities_by_type.items():
             rows = list(uid_map.values())
@@ -265,7 +269,7 @@ def push_to_neo4j(settings: DocRAGSettings | None = None, *, clear_lab: bool = F
                     f"""
                     UNWIND $rows AS row
                     MATCH (s:LabEntity {{uid: row.s_uid}}), (t:LabEntity {{uid: row.t_uid}})
-                    MERGE (s)-[r:{rel}]->(t)
+                    MERGE (s)-[r:{rel} {{crop_key: row.crop_key}}]->(t)
                     SET r.note = CASE WHEN row.note <> '' THEN row.note ELSE coalesce(r.note, '') END, r.chunk_id = row.chunk_id
                     """,
                     rows=rows[i : i + batch_size],
